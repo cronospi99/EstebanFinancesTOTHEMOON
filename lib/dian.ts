@@ -342,6 +342,7 @@ export const VENTANA_PLAZOS = 'Entre agosto y octubre del año siguiente, según
  * ------------------------------------------------------------------------ */
 
 import type { Account, Holding, Transaction } from './types'
+import { esReembolso } from './reembolsos'
 
 export interface EntradaCifras {
   transactions: Transaction[]
@@ -398,7 +399,8 @@ export function cifrasDelAnio(e: EntradaCifras): CifrasAnio & { patrimonioEsHoy:
     if (t.type === 'income') {
       // Un préstamo recibido no es ingreso —es deuda— pero sí es una
       // consignación, y la DIAN mira las dos cosas por separado.
-      if (t.categoryId !== 'loan-income') ingresos += v
+      // Un reembolso tampoco: es parte de un gasto que te devolvieron.
+      if (t.categoryId !== 'loan-income' && !esReembolso(t)) ingresos += v
       if (!esEfectivo.has(t.accountId)) consignaciones += v
       continue
     }

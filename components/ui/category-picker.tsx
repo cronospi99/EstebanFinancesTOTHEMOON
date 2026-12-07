@@ -1,18 +1,19 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { CategoryIcon } from './category-icon'
-import { categoriasPara, categoriesByGroup } from '@/lib/categories'
+import { Desplegable, GrupoDesplegable, normalizar } from './desplegable'
+import { categoriasPara, categoriesByGroup, categoryById } from '@/lib/categories'
 import { useFinance } from '@/lib/store'
 import { cn, haptic } from '@/lib/utils'
+import type { Category } from '@/lib/types'
 
 /**
- * Selector de categoría.
+ * Selector de categoría: lista desplegable con buscador.
  *
- * Arranca en una tira con las ocho más usadas —con cincuenta categorías, un
- * orden fijo obliga a buscar cada vez— y se despliega a la rejilla completa
- * agrupada solo si hace falta.
+ * Arriba van las más usadas —con cincuenta categorías, un orden fijo obliga a
+ * buscar cada vez— y debajo todas, agrupadas como en el resto de la app.
  */
 export function CategoryPicker({
   mode, value, onChange,
@@ -22,74 +23,73 @@ export function CategoryPicker({
   onChange: (categoryId: string) => void
 }) {
   const { transactions } = useFinance()
-  const [todas, setTodas] = useState(false)
+  const [abierto, setAbierto] = useState(false)
+  const [q, setQ] = useState('')
 
   const categories = useMemo(() => categoriasPara(mode), [mode])
 
   const frecuentes = useMemo(() => {
     const usos = new Map<string, number>()
     transactions.filter((t) => t.type === mode).forEach((t) => usos.set(t.categoryId, (usos.get(t.categoryId) ?? 0) + 1))
-    return [...categories].sort((a, b) => (usos.get(b.id) ?? 0) - (usos.get(a.id) ?? 0)).slice(0, 8)
+    return [...categories]
+      .filter((c) => usos.has(c.id))
+      .sort((a, b) => (usos.get(b.id) ?? 0) - (usos.get(a.id) ?? 0))
+      .slice(0, 5)
   }, [categories, transactions, mode])
 
-  if (todas) {
+  const grupos = useMemo(() => {
+    const n = normalizar(q)
+    return categoriesByGroup(mode)
+      .map(([g, cats]) => [g, n ? cats.filter((c) => normalizar(c.name).includes(n) || normalizar(g).includes(n)) : cats] as const)
+      .filter(([, cats]) => cats.length > 0)
+  }, [mode, q])
+
+  const actual = categoryById(value)
+
+  const elegir = (id: string) => { haptic(6); onChange(id); setAbierto(false); setQ('') }
+
+  const fila = (cat: Category) => {
+    const activa = cat.id === value
     return (
-      <div className="max-h-[210px] overflow-y-auto rounded-2xl border border-hairline bg-fill-1 p-3">
-        {categoriesByGroup(mode).map(([group, cats]) => (
-          <div key={group} className="mb-3 last:mb-0">
-            <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-label-tertiary">
-              {group}
-            </p>
-            <div className="grid grid-cols-4 gap-1.5">
-              {cats.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => { haptic(6); onChange(cat.id); setTodas(false) }}
-                  className={cn(
-                    'press flex flex-col items-center gap-1 rounded-xl px-1 py-2 transition-colors',
-                    cat.id === value ? 'bg-fill-4' : 'active:bg-fill-3',
-                  )}
-                >
-                  <CategoryIcon icon={cat.icon} color={cat.color} size="xs" />
-                  <span className="w-full truncate text-center text-[10px] leading-tight text-label-secondary">
-                    {cat.name}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+      <button
+        type="button"
+        key={cat.id}
+        onClick={() => elegir(cat.id)}
+        className={cn(
+          'flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors',
+          activa ? 'bg-fill-3' : 'active:bg-fill-2',
+        )}
+      >
+        <CategoryIcon icon={cat.icon} color={cat.color} size="xs" />
+        <span className="min-w-0 flex-1 truncate text-[15px] text-label">{cat.name}</span>
+        {activa && <Check size={16} className="shrink-0 text-accent-blue" />}
+      </button>
     )
   }
 
   return (
-    <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar">
-      {frecuentes.map((cat) => {
-        const activa = cat.id === value
-        return (
-          <button
-            key={cat.id}
-            onClick={() => { haptic(6); onChange(cat.id) }}
-            className={cn(
-              'press flex shrink-0 items-center gap-2 rounded-pill border py-1 pl-1 pr-3.5 transition-colors duration-200',
-              activa ? 'border-transparent bg-fill-4' : 'border-hairline',
-            )}
-          >
-            <CategoryIcon icon={cat.icon} color={cat.color} size="sm" />
-            <span className={cn('text-[13px] font-medium', activa ? 'text-label' : 'text-label-secondary')}>
-              {cat.name}
-            </span>
-          </button>
-        )
-      })}
-      <button
-        onClick={() => { haptic(6); setTodas(true) }}
-        className="flex shrink-0 items-center gap-1 rounded-pill border border-hairline px-3.5 py-1
-                   text-[13px] font-medium text-accent-blue"
-      >
-        Todas <ChevronDown size={14} />
-      </button>
-    </div>
+    <Desplegable
+      abierto={abierto}
+      onToggle={() => setAbierto((o) => !o)}
+      buscar={q}
+      onBuscar={setQ}
+      placeholderBuscar="Buscar categoría"
+      cabecera={
+        <>
+          <CategoryIcon icon={actual.icon} color={actual.color} size="sm" />
+          <span className="min-w-0 flex-1 truncate text-left text-[16px] font-medium text-label">{actual.name}</span>
+        </>
+      }
+    >
+      {!q && frecuentes.length > 0 && (
+        <GrupoDesplegable titulo="Más usadas">{frecuentes.map(fila)}</GrupoDesplegable>
+      )}
+      {grupos.map(([grupo, cats]) => (
+        <GrupoDesplegable key={grupo} titulo={grupo}>{cats.map(fila)}</GrupoDesplegable>
+      ))}
+      {!grupos.length && (
+        <p className="px-2 py-6 text-center text-[13px] text-label-secondary">Sin resultados</p>
+      )}
+    </Desplegable>
   )
 }

@@ -164,6 +164,15 @@ export interface Transaction {
    */
   recurringIncomeId?: string
   /**
+   * El gasto del que este movimiento es un reembolso, si lo es.
+   *
+   * Pagaste algo que era en parte de otra persona y te devolvió su parte. Va
+   * como entrada (`type: 'income'`) para que el saldo de la cuenta suba, pero
+   * no es un ingreso: los informes lo descuentan del gasto original en vez de
+   * sumarlo a lo que ganaste. Ver `reembolsos.ts`.
+   */
+  reembolsoDe?: string
+  /**
    * Anotado por la app y todavía sin confirmar por su dueño.
    *
    * Cuenta en el saldo desde el primer momento —el cobro de una suscripción va
