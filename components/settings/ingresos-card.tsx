@@ -14,6 +14,7 @@ import { useFinance } from '@/lib/store'
 import type { IncomeCycle, RecurringIncome, Transaction } from '@/lib/types'
 import { diaEn, hoyEnZona, instanteEnDia, sumarDias } from '@/lib/zona'
 import { cn, haptic } from '@/lib/utils'
+import { esReembolso } from '@/lib/reembolsos'
 
 const CICLOS: { valor: IncomeCycle; etiqueta: string }[] = [
   { valor: 'quincenal', etiqueta: 'Quincenal' },
@@ -48,7 +49,7 @@ function pagoDelCiclo(i: RecurringIncome, txs: Transaction[], hoy: string) {
 function candidatos(i: RecurringIncome, txs: Transaction[], hoy: string) {
   const desde = sumarDias(hoy, -40)
   return txs
-    .filter((t) => t.type === 'income' && !t.recurringIncomeId && diaEn(t.occurredAt) >= desde)
+    .filter((t) => t.type === 'income' && !t.recurringIncomeId && !esReembolso(t) && diaEn(t.occurredAt) >= desde)
     .sort((a, b) => {
       const cuenta = Number(b.accountId === i.accountId) - Number(a.accountId === i.accountId)
       if (cuenta) return cuenta

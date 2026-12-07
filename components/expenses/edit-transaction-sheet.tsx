@@ -2,13 +2,15 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowRight, CalendarDays, Trash2 } from 'lucide-react'
+import { ArrowRight, CalendarDays, Trash2, Undo2 } from 'lucide-react'
 import { Sheet } from '@/components/ui/sheet'
 import { Segmented } from '@/components/ui/segmented'
 import { AccountPicker } from '@/components/ui/account-picker'
 import { CategoryPicker } from '@/components/ui/category-picker'
+import { ReembolsoSheet } from './reembolso-sheet'
 import { categoriasPara, categoryById } from '@/lib/categories'
-import { formatKeypad, formatMoney, parseKeypad } from '@/lib/format'
+import { formatDate, formatKeypad, formatMoney, parseKeypad } from '@/lib/format'
+import { esReembolso, reembolsosDe } from '@/lib/reembolsos'
 import { useFinance } from '@/lib/store'
 import { cn, haptic } from '@/lib/utils'
 import type { Account, Transaction } from '@/lib/types'
@@ -66,7 +68,8 @@ export function EditTransactionSheet({
   transaction: Transaction | null
   onClose: () => void
 }) {
-  const { accounts, updateTransaction, deleteTransaction, fxRate } = useFinance()
+  const { accounts, transactions, updateTransaction, deleteTransaction, fxRate } = useFinance()
+  const [reembolsando, setReembolsando] = useState<Transaction | null>(null)
 
   const [raw, setRaw] = useState('')
   const [mode, setMode] = useState<'expense' | 'income'>('expense')
@@ -108,6 +111,18 @@ export function EditTransactionSheet({
   const esTraspaso = transaction?.type === 'transfer'
   const destinoCuenta = accounts.find((a) => a.id === transaction?.toAccountId)
 
+  /*
+   * Un reembolso tampoco cambia de tipo ni de categoría: es dinero que te
+   * devolvieron de un gasto concreto, y pasarlo a «ingreso» o a «gasto» lo
+   * soltaría de él. Se corrige cuánto, cuándo y a qué cuenta llegó.
+   */
+  const esDevolucion = Boolean(transaction && esReembolso(transaction))
+  const gastoOrigen = esDevolucion ? transactions.find((t) => t.id === transaction?.reembolsoDe) : undefined
+  const devoluciones = useMemo(
+    () => (transaction?.type === 'expense' ? reembolsosDe(transactions, transaction.id) : []),
+    [transaction, transactions],
+  )
+
   const categorias = useMemo(() => categoriasPara(mode), [mode])
 
   // Gasto e ingreso no comparten categorías.
@@ -127,7 +142,7 @@ export function EditTransactionSheet({
       description: note.trim() || (esTraspaso ? 'Transferencia' : categoryById(categoryId).name),
       occurredAt: conNuevoDia(transaction.occurredAt, dia),
       // El tipo, la categoría y las dos puntas de un traspaso no se tocan.
-      ...(esTraspaso ? null : { type: mode, categoryId, accountId, pocketId }),
+      ...(esTraspaso ? null : esDevolucion ? { accountId, pocketId } : { type: mode, categoryId, accountId, pocketId }),
     }).catch(() => {
       /* El cambio ya está en el estado en memoria — ver "cola de escrituras". */
     })
@@ -143,13 +158,14 @@ export function EditTransactionSheet({
   }
 
   return (
+    <>
     <Sheet open={Boolean(transaction)} onClose={onClose}>
       <div className="px-5 pb-8 pt-1">
         <h2 className="mb-4 text-center text-[17px] font-semibold">
-          {esTraspaso ? 'Editar traspaso' : 'Editar movimiento'}
+          {esTraspaso ? 'Editar traspaso' : esDevolucion ? 'Editar reembolso' : 'Editar movimiento'}
         </h2>
 
-        {!esTraspaso && (
+        {!esTraspaso && !esDevolucion && (
           <Segmented
             id="editar-tipo" className="mx-auto mb-5 max-w-[220px]"
             value={mode} onChange={(v) => setMode(v)}
@@ -211,6 +227,28 @@ export function EditTransactionSheet({
               </span>
             </div>
           </>
+        ) : esDevolucion ? (
+          <>
+            <Etiqueta>Devuelve parte de</Etiqueta>
+            <div className="mb-5 rounded-xl border border-hairline bg-fill-2 px-4 py-3">
+              {gastoOrigen ? (
+                <>
+                  <p className="truncate text-[15px] text-label">{gastoOrigen.description || categoryById(gastoOrigen.categoryId).name}</p>
+                  <p className="text-[12px] text-label-tertiary">
+                    {formatDate(gastoOrigen.occurredAt)} · {formatMoney(gastoOrigen.amount, gastoOrigen.currency)}
+                  </p>
+                </>
+              ) : (
+                <p className="text-[14px] text-label-secondary">Un gasto que ya no está</p>
+              )}
+            </div>
+            <Etiqueta>¿A dónde llegó?</Etiqueta>
+            <AccountPicker
+              accountId={accountId}
+              pocketId={pocketId}
+              onChange={(c, b) => { setAccountId(c); setPocketId(b) }}
+            />
+          </>
         ) : (
           <>
             {/* Medio de pago */}
@@ -228,6 +266,40 @@ export function EditTransactionSheet({
             <div className="mb-5">
               <CategoryPicker mode={mode} value={categoryId} onChange={setCategoryId} />
             </div>
+
+            {/* Lo que te devolvieron de este gasto, y cómo anotar más. */}
+            {transaction?.type === 'expense' && mode === 'expense' && (
+              <div className="mb-5">
+                {devoluciones.length > 0 && (
+                  <>
+                    <Etiqueta>Te devolvieron</Etiqueta>
+                    <div className="mb-2 divide-y divide-hairline rounded-xl border border-hairline bg-fill-1">
+                      {devoluciones.map((r) => (
+                        <div key={r.id} className="flex items-center gap-3 px-4 py-2.5">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[14px] text-label">{r.description}</p>
+                            <p className="text-[11px] text-label-tertiary">
+                              {formatDate(r.occurredAt)} · {accounts.find((a) => a.id === r.accountId)?.name ?? 'Cuenta'}
+                            </p>
+                          </div>
+                          <span className="tnum shrink-0 text-[14px] font-medium text-accent-green">
+                            +{formatMoney(r.amount, r.currency)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => { haptic(6); setReembolsando(transaction); onClose() }}
+                  className="press flex h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-hairline
+                             text-[15px] font-medium text-accent-green"
+                >
+                  <Undo2 size={16} /> Me devolvieron una parte
+                </button>
+              </div>
+            )}
           </>
         )}
 
@@ -257,6 +329,11 @@ export function EditTransactionSheet({
         </motion.button>
 
         {/* Borrar pide confirmación: aquí el dedo ya viene de tocar botones. */}
+        {confirmarBorrado && devoluciones.length > 0 && (
+          <p className="mt-3 px-1 text-center text-[12px] text-label-secondary">
+            También se borra{devoluciones.length === 1 ? ' su reembolso' : `n sus ${devoluciones.length} reembolsos`}.
+          </p>
+        )}
         {confirmarBorrado ? (
           <div className="mt-3 flex gap-2">
             <button
@@ -283,6 +360,8 @@ export function EditTransactionSheet({
         )}
       </div>
     </Sheet>
+    <ReembolsoSheet gasto={reembolsando} onClose={() => setReembolsando(null)} />
+    </>
   )
 }
 

@@ -3,22 +3,26 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
-import { CalendarDays, Check, Mic } from 'lucide-react'
+import { CalendarDays, Check, Mic, Undo2 } from 'lucide-react'
 import { Sheet } from '@/components/ui/sheet'
 import { Segmented } from '@/components/ui/segmented'
 import { AccountPicker } from '@/components/ui/account-picker'
 import { CategoryPicker } from '@/components/ui/category-picker'
+import { Desplegable } from '@/components/ui/desplegable'
+import { CategoryIcon } from '@/components/ui/category-icon'
+import { ReembolsoSheet } from '@/components/expenses/reembolso-sheet'
 import { Keypad, ThousandsKey } from './keypad'
 import { FotoFactura, type LecturaFactura } from './foto-factura'
 import { RecomendadorTarjeta } from '@/components/accounts/recomendador-tarjeta'
 import { categoriasPara, categoryById } from '@/lib/categories'
-import { formatKeypad, formatMoney, parseKeypad } from '@/lib/format'
+import { formatDate, formatKeypad, formatMoney, parseKeypad } from '@/lib/format'
+import { reembolsadoPorGasto } from '@/lib/reembolsos'
 import { useFinance } from '@/lib/store'
 import { useVoice } from '@/lib/use-voice'
 import { interpretarDictado } from '@/lib/voice'
 import { cn, haptic } from '@/lib/utils'
 import { hoyEnZona, instanteEnDia, sumarDias } from '@/lib/zona'
-import type { TxSource } from '@/lib/types'
+import type { Transaction, TxSource } from '@/lib/types'
 
 type Mode = 'expense' | 'income'
 
@@ -40,7 +44,18 @@ function etiquetaFecha(dia: string) {
 }
 
 export function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { accounts, addTransaction, fxRate } = useFinance()
+  const { accounts, transactions, addTransaction, fxRate } = useFinance()
+  /*
+   * «Me devolvieron una parte», desde el botón de siempre.
+   *
+   * Cuando un amigo te pasa su parte, lo natural es abrir esto y tocar
+   * «Ingreso». Pero no lo es: es un gasto que se deshace. Así que en el modo
+   * ingreso se ofrece elegir de qué gasto es, y se pasa a la hoja de
+   * reembolso con el valor ya tecleado.
+   */
+  const [eligiendoGasto, setEligiendoGasto] = useState(false)
+  const [reembolsando, setReembolsando] = useState<Transaction | null>(null)
+  const [montoReembolso, setMontoReembolso] = useState(0)
 
   const [raw, setRaw] = useState('')
   const [mode, setMode] = useState<Mode>('expense')
@@ -62,6 +77,17 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () =>
   const [origen, setOrigen] = useState<TxSource>('manual')
 
   const account = accounts.find((a) => a.id === accountId)
+
+  /** Los gastos de los últimos tres meses a los que aún les falta algo por devolver. */
+  const gastosRecientes = useMemo(() => {
+    if (mode !== 'income') return []
+    const desde = sumarDias(hoyEnZona(), -90)
+    const devuelto = reembolsadoPorGasto(transactions, fxRate)
+    return transactions
+      .filter((t) => t.type === 'expense' && t.occurredAt.slice(0, 10) >= desde && (devuelto.get(t.id) ?? 0) < t.amount)
+      .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+      .slice(0, 40)
+  }, [mode, transactions, fxRate])
   const currency = account?.currency ?? 'COP'
 
   const categories = useMemo(() => categoriasPara(mode), [mode])
@@ -188,6 +214,7 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () =>
   }
 
   return (
+    <>
     <Sheet open={open} onClose={onClose}>
       <div className="px-5 pb-6 pt-1">
         <Segmented
@@ -265,6 +292,50 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () =>
           </p>
         )}
 
+        {/* ¿Es lo que te devolvió un amigo? Entonces no es un ingreso. */}
+        {mode === 'income' && gastosRecientes.length > 0 && (
+          <div className="mb-3">
+            <Desplegable
+              abierto={eligiendoGasto}
+              onToggle={() => setEligiendoGasto((o) => !o)}
+              cabecera={
+                <>
+                  <Undo2 size={17} className="shrink-0 text-accent-green" />
+                  <span className="min-w-0 flex-1 text-left">
+                    <span className="block truncate text-[15px] font-medium text-label">¿Te devolvieron parte de un gasto?</span>
+                    <span className="block truncate text-[12px] text-label-tertiary">Elige el gasto: no contará como ingreso</span>
+                  </span>
+                </>
+              }
+            >
+              {gastosRecientes.map((g) => {
+                const c = categoryById(g.categoryId)
+                return (
+                  <button
+                    type="button"
+                    key={g.id}
+                    onClick={() => {
+                      haptic(6)
+                      setMontoReembolso(amount)
+                      setReembolsando(g)
+                      setEligiendoGasto(false)
+                      onClose()
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left active:bg-fill-2"
+                  >
+                    <CategoryIcon icon={c.icon} color={c.color} size="xs" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px] text-label">{g.description || c.name}</span>
+                      <span className="block text-[11px] text-label-tertiary">{formatDate(g.occurredAt)}</span>
+                    </span>
+                    <span className="tnum shrink-0 text-[13px] text-label-secondary">{formatMoney(g.amount, g.currency)}</span>
+                  </button>
+                )
+              })}
+            </Desplegable>
+          </div>
+        )}
+
         {/* Categorías */}
         <div className="mb-3">
           <CategoryPicker mode={mode} value={categoryId} onChange={setCategoryId} />
@@ -332,5 +403,7 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () =>
         </motion.button>
       </div>
     </Sheet>
+    <ReembolsoSheet gasto={reembolsando} montoInicial={montoReembolso} onClose={() => setReembolsando(null)} />
+    </>
   )
 }
