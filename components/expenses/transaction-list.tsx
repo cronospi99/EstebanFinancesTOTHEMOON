@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Trash2 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
@@ -8,6 +8,7 @@ import { CategoryIcon } from '@/components/ui/category-icon'
 import { EditTransactionSheet } from './edit-transaction-sheet'
 import { categoryById } from '@/lib/categories'
 import { formatDayLabel, formatMoney } from '@/lib/format'
+import { esReembolso, reembolsadoPorGasto } from '@/lib/reembolsos'
 import { useFinance } from '@/lib/store'
 import { cn, haptic } from '@/lib/utils'
 import type { Transaction } from '@/lib/types'
@@ -23,7 +24,10 @@ function groupByDay(transactions: Transaction[]) {
 }
 
 export function TransactionList({ transactions }: { transactions: Transaction[] }) {
-  const { accounts, deleteTransaction } = useFinance()
+  const { accounts, deleteTransaction, transactions: todas, fxRate } = useFinance()
+  // Sobre todos los movimientos y no solo los de la lista: el reembolso puede
+  // haber llegado en otro período que el gasto.
+  const devuelto = useMemo(() => reembolsadoPorGasto(todas, fxRate), [todas, fxRate])
   const [editando, setEditando] = useState<Transaction | null>(null)
 
   // Deslizar para borrar y tocar para editar comparten el mismo dedo. Framer
@@ -130,6 +134,11 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
                               todavía que llegara. Cuenta en el saldo igual, pero
                               en la lista tiene que distinguirse de lo que
                               apuntó una persona. */}
+                          {esReembolso(tx) && (
+                            <span className="shrink-0 rounded-pill bg-accent-green/15 px-1.5 py-px text-[10px] font-semibold text-accent-green">
+                              Reembolso
+                            </span>
+                          )}
                           {tx.pending && (
                             <span className="shrink-0 rounded-pill bg-accent-orange/15 px-1.5 py-px text-[10px] font-semibold text-accent-orange">
                               Sin confirmar
@@ -138,6 +147,9 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
                         </div>
                         <div className="truncate text-[12px] text-label-tertiary">
                           {cat.name} · {account?.name ?? 'Cuenta'}
+                          {tx.type === 'expense' && devuelto.get(tx.id) ? (
+                            <span className="text-accent-green"> · te devolvieron {formatMoney(devuelto.get(tx.id)!, tx.currency)}</span>
+                          ) : null}
                         </div>
                       </div>
                       {/* Un traspaso va sin signo y en gris: ni entró ni salió,

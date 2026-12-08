@@ -14,7 +14,8 @@ import { SubscriptionsTeaser } from '@/components/subscriptions/subscriptions-te
 import { categoryById } from '@/lib/categories'
 import { formatDate, formatMoney } from '@/lib/format'
 import { enRango, rangoPeriodo, type Periodo } from '@/lib/periodos'
-import { useFinance } from '@/lib/store'
+import { useFinance, useMovimientosNetos } from '@/lib/store'
+import { esReembolso } from '@/lib/reembolsos'
 import { cn, haptic } from '@/lib/utils'
 
 type Vista = 'expense' | 'income'
@@ -35,6 +36,10 @@ type Vista = 'expense' | 'income'
  */
 export default function ExpensesPage() {
   const { transactions } = useFinance()
+  // Las cifras salen de los netos: lo que te devolvieron de un gasto se resta
+  // de él y no cuenta como ingreso. Las listas enseñan los movimientos tal
+  // cual, con el reembolso marcado como tal.
+  const netos = useMovimientosNetos()
   const [vista, setVista] = useState<Vista>('expense')
   const [periodo, setPeriodo] = useState<Periodo>('mes')
   const [desplazamiento, setDesplazamiento] = useState(0)
@@ -48,7 +53,8 @@ export default function ExpensesPage() {
     let income = 0, expense = 0
     // Por categoría, del lado que se está mirando.
     const mapa = new Map<string, number>()
-    for (const t of enPeriodo) {
+    for (const t of netos) {
+      if (!enRango(t.occurredAt, rango)) continue
       if (t.type === 'income') income += t.amount
       else if (t.type === 'expense') expense += t.amount
       if (t.type === vista) mapa.set(t.categoryId, (mapa.get(t.categoryId) ?? 0) + t.amount)
@@ -57,7 +63,7 @@ export default function ExpensesPage() {
       .map(([categoryId, amount]) => ({ categoryId, amount }))
       .sort((a, b) => b.amount - a.amount)
     return { enPeriodo, income, expense, porCategoria }
-  }, [transactions, rango, vista])
+  }, [transactions, netos, rango, vista])
   const total = esGasto ? expense : income
 
   /*
@@ -70,18 +76,25 @@ export default function ExpensesPage() {
    */
   const historial = useMemo(() => {
     const mapa = new Map<string, { total: number; movimientos: typeof transactions }>()
-    for (const t of transactions) {
+    for (const t of netos) {
       if (t.type !== vista) continue
       const entrada = mapa.get(t.categoryId) ?? { total: 0, movimientos: [] }
       entrada.total += t.amount
-      entrada.movimientos.push(t)
       mapa.set(t.categoryId, entrada)
+    }
+    // La lista, con los movimientos de verdad: el gasto con su valor pagado
+    // (la fila dice cuánto te devolvieron) y, en los gastos, sus reembolsos.
+    for (const t of transactions) {
+      const lado = esReembolso(t) ? 'expense' : t.type
+      if (lado !== vista) continue
+      const entrada = mapa.get(t.categoryId)
+      if (entrada) entrada.movimientos.push(t)
     }
     for (const e of mapa.values()) {
       e.movimientos.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
     }
     return mapa
-  }, [transactions, vista])
+  }, [transactions, netos, vista])
 
   return (
     <div className="space-y-5 px-5">
@@ -198,10 +211,15 @@ export default function ExpensesPage() {
                             <li key={t.id} className="flex items-center gap-3 py-2">
                               <div className="min-w-0 flex-1">
                                 <p className="truncate text-[13px] text-label">{t.description || cat.name}</p>
-                                <p className="text-[11px] text-label-tertiary">{formatDate(t.occurredAt)}</p>
+                                <p className="text-[11px] text-label-tertiary">
+                                  {esReembolso(t) && 'Reembolso · '}{formatDate(t.occurredAt)}
+                                </p>
                               </div>
-                              <span className="tnum shrink-0 text-[13px] font-medium text-label">
-                                {formatMoney(t.amount, t.currency)}
+                              <span className={cn(
+                                'tnum shrink-0 text-[13px] font-medium',
+                                esReembolso(t) ? 'text-accent-green' : 'text-label',
+                              )}>
+                                {esReembolso(t) && '+'}{formatMoney(t.amount, t.currency)}
                               </span>
                             </li>
                           ))}
@@ -226,7 +244,7 @@ export default function ExpensesPage() {
         <CardHeader title="Movimientos" />
         {/* Con los ingresos, solo los ingresos: es el histórico que se vino
             a mirar. Con los gastos, todo, como siempre. */}
-        <TransactionList transactions={esGasto ? enPeriodo : enPeriodo.filter((t) => t.type === 'income')} />
+        <TransactionList transactions={esGasto ? enPeriodo : enPeriodo.filter((t) => t.type === 'income' && !esReembolso(t))} />
       </section>
     </div>
   )

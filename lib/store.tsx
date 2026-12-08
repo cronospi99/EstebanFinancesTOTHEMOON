@@ -35,6 +35,7 @@ import type {
   RecurringIncome, Settings, Subscription, Trade, Transaction,
 } from './types'
 import { uid } from './utils'
+import { netearReembolsos } from './reembolsos'
 import { columnaEspacio, espacioActual, faltaColumnaEspacio, marcarServidorSinEspacios, servidorConEspacios, cambiarEspacio, type Espacio } from './espacio'
 
 const STORAGE_KEY = 'eftm.state.v2'
@@ -845,6 +846,12 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         return { ...s, transactions: [full, ...s.transactions], accounts }
       })
       await remote()?.from('transactions').insert(txToRow(full))
+      // El vínculo del reembolso viaja aparte, como el del ingreso recurrente:
+      // si la migración aún no está aplicada, falla el vínculo y el dinero
+      // queda guardado igual.
+      if (full.reembolsoDe) {
+        await remote()?.from('transactions').update({ refund_of_id: full.reembolsoDe }).eq('id', full.id)
+      }
       return full.id
     },
     [remote, marcarCambiadas],
@@ -885,11 +892,16 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       setState((s) => {
         const tx = s.transactions.find((t) => t.id === id)
         if (!tx) return s
-        const accounts = aplicarMovimiento(s.accounts, tx, -1)
+        // Con el gasto se van sus reembolsos, como en el servidor: un
+        // reembolso sin su gasto contaría como un ingreso que nunca existió.
+        const fuera = s.transactions.filter((t) => t.id === id || (t.reembolsoDe === id && t.type === 'income'))
+        let accounts = s.accounts
+        for (const t of fuera) accounts = aplicarMovimiento(accounts, t, -1)
         marcarCambiadas(s.accounts, accounts)
+        const ids = new Set(fuera.map((t) => t.id))
         return {
           ...s,
-          transactions: s.transactions.filter((t) => t.id !== id),
+          transactions: s.transactions.filter((t) => !ids.has(t.id)),
           accounts,
         }
       })
@@ -1846,6 +1858,17 @@ export function useFinance() {
 
 // ---- Selectores derivados --------------------------------------------------
 
+/**
+ * Los movimientos como los cuentan los informes: sin reembolsos, y con lo
+ * devuelto ya restado de cada gasto. Ver `reembolsos.ts`.
+ *
+ * Solo para sumar gastos e ingresos; los saldos van con `transactions`.
+ */
+export function useMovimientosNetos() {
+  const { transactions, fxRate } = useFinance()
+  return useMemo(() => netearReembolsos(transactions, fxRate), [transactions, fxRate])
+}
+
 /** Saldo total de una cuenta: el general más el de sus bolsillos. */
 export const accountTotal = (a: Account) =>
   a.balance + (a.pockets ?? []).reduce((s, p) => s + p.balance, 0)
@@ -2373,7 +2396,7 @@ export function useYieldBreakdown() {
 }
 
 export function useMonthSummary(month = monthKey()) {
-  const { transactions } = useFinance()
+  const transactions = useMovimientosNetos()
   return useMemo(() => {
     const inMonth = transactions.filter((t) => monthKey(t.occurredAt) === month)
     const income = inMonth.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0)
@@ -2383,7 +2406,7 @@ export function useMonthSummary(month = monthKey()) {
 }
 
 export function useSpendByCategory(month = monthKey()) {
-  const { transactions } = useFinance()
+  const transactions = useMovimientosNetos()
   return useMemo(() => {
     const map = new Map<string, number>()
     transactions
@@ -2410,7 +2433,7 @@ const diaKey = (iso: string | Date = new Date()) => diaEn(iso)
  * aguanta, el otro si hoy ya conviene parar.
  */
 export function useSpendToday() {
-  const { transactions } = useFinance()
+  const transactions = useMovimientosNetos()
   return useMemo(() => {
     const hoy = diaKey()
     const porCategoria = new Map<string, number>()
@@ -2731,7 +2754,8 @@ export function useTarjetasConCiclo(): number {
  * de tiempo. Ver `liquidez.ts`.
  */
 export function useLiquidez(dias: Horizonte = 30, conGastoCorriente = true): Proyeccion {
-  const { accounts, transactions, subscriptions, recurringIncomes, fxRate } = useFinance()
+  const { accounts, subscriptions, recurringIncomes, fxRate } = useFinance()
+  const transactions = useMovimientosNetos()
   const deudas = useDeudas()
 
   return useMemo(
@@ -2762,7 +2786,8 @@ export function useSaldoLiquido() {
  * leerlo al construir rompería la hidratación.
  */
 export function useIngresos(meses = 6): DesgloseIngresos {
-  const { transactions, fxRate } = useFinance()
+  const { fxRate } = useFinance()
+  const transactions = useMovimientosNetos()
   const [origenes, setOrigenes] = useState<Record<string, OrigenIngreso>>({})
   useEffect(() => { setOrigenes(leerOrigenes()) }, [])
 
@@ -2783,7 +2808,8 @@ export function useIngresos(meses = 6): DesgloseIngresos {
  * de lo variable, que sale del desglose de ingresos.
  */
 export function useProyeccionMeses(meses = 12): ProyeccionMeses {
-  const { accounts, transactions, subscriptions, recurringIncomes, fxRate } = useFinance()
+  const { accounts, subscriptions, recurringIncomes, fxRate } = useFinance()
+  const transactions = useMovimientosNetos()
   const deudas = useDeudas()
   const ingresos = useIngresos()
 
@@ -2814,7 +2840,8 @@ export interface Salud {
  * natural tiene dos días de datos, y con eso cualquier reparto sale absurdo.
  */
 export function useSalud(dias = 30): Salud {
-  const { accounts, transactions, subscriptions, debts, debtPayments, fxRate } = useFinance()
+  const { accounts, subscriptions, debts, debtPayments, fxRate } = useFinance()
+  const transactions = useMovimientosNetos()
   const resumenSubs = useSuscripcionesResumen()
   const { total: liquido } = useSaldoLiquido()
   // De qué se compone el ingreso: entra al puntaje como un indicador más.
@@ -2891,7 +2918,8 @@ export function useSalud(dias = 30): Salud {
 
 /** Lo que conviene mirar, sin lo que ya se descartó. Ver `anomalias.ts`. */
 export function useAnomalias(): Anomalia[] {
-  const { transactions, subscriptions, fxRate } = useFinance()
+  const { subscriptions, fxRate } = useFinance()
+  const transactions = useMovimientosNetos()
   const [descartadas, setDescartadas] = useState<Record<string, string>>({})
 
   // En un efecto y no en el estado inicial: `localStorage` no existe en el
@@ -2910,7 +2938,8 @@ export function useAnomalias(): Anomalia[] {
 
 /** El sueldo pasivo y lo que falta. Ver `fire.ts`. */
 export function useFire(swr?: number, rendimientoReal?: number): Fire {
-  const { transactions, fxRate } = useFinance()
+  const { fxRate } = useFinance()
+  const transactions = useMovimientosNetos()
   const inv = useInvestmentsValue()
   const { monthly: rendimientoCuentas } = useExpectedYield()
 
@@ -3004,6 +3033,7 @@ const rowToTx = (r: Row): Transaction => ({
   description: r.description ?? '', occurredAt: r.occurred_at, currency: r.currency ?? undefined,
   subscriptionId: r.subscription_id ?? undefined,
   recurringIncomeId: r.recurring_income_id ?? undefined,
+  reembolsoDe: r.refund_of_id ?? undefined,
   pending: r.pending ? true : undefined,
   fxRate: r.fx_rate == null ? undefined : Number(r.fx_rate),
   merchant: r.merchant ?? undefined,
@@ -3036,6 +3066,7 @@ const txPatchToRow = (p: Partial<Transaction>) => {
   if (p.currency !== undefined) r.currency = p.currency ?? null
   if ('subscriptionId' in p) r.subscription_id = p.subscriptionId ?? null
   if ('recurringIncomeId' in p) r.recurring_income_id = p.recurringIncomeId ?? null
+  if ('reembolsoDe' in p) r.refund_of_id = p.reembolsoDe ?? null
   // Con 'in': confirmar un cobro es ponerlo a undefined, y eso tiene que
   // llegar al servidor como false en vez de no viajar.
   if ('pending' in p) r.pending = Boolean(p.pending)

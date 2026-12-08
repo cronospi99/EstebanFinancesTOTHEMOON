@@ -12,6 +12,7 @@ import { formatDate, formatMoney } from '@/lib/format'
 import { useFinance } from '@/lib/store'
 import { cn, haptic } from '@/lib/utils'
 import type { Transaction } from '@/lib/types'
+import { esReembolso } from '@/lib/reembolsos'
 
 export function RecentTransactions({ limit = 6 }: { limit?: number }) {
   const { transactions, accounts } = useFinance()
@@ -67,6 +68,7 @@ export function RecentTransactions({ limit = 6 }: { limit?: number }) {
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[15px] font-medium text-label">{tx.description}</div>
                 <div className="truncate text-[12px] text-label-tertiary">
+                  {esReembolso(tx) && <span className="text-accent-green">Reembolso · </span>}
                   {account?.name ?? 'Cuenta'} · {formatDate(tx.occurredAt)}
                 </div>
               </div>

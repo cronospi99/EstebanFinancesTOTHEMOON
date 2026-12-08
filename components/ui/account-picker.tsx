@@ -1,8 +1,10 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { Check } from 'lucide-react'
 import { InstitutionBadge } from './institution-badge'
-import { ScrollStrip } from './scroll-strip'
+import { Desplegable } from './desplegable'
+import { formatMoney } from '@/lib/format'
 import { accountTotal, useFinance } from '@/lib/store'
 import { cn, haptic } from '@/lib/utils'
 import type { Account } from '@/lib/types'
@@ -24,7 +26,9 @@ function puedeGastar(a: Account): boolean {
 }
 
 /**
- * Medio de pago: la cuenta y, dentro de ella, el bolsillo.
+ * Medio de pago: la cuenta y, dentro de ella, el bolsillo, en una lista
+ * desplegable. Cada cuenta enseña su saldo y debajo sus bolsillos, así que se
+ * elige de un toque sin una segunda tira para el bolsillo.
  *
  * Elegir cuenta limpia el bolsillo en la misma llamada. El bolsillo pertenece
  * a su cuenta, así que arrastrarlo a otra dejaría el movimiento apuntando a un
@@ -48,6 +52,7 @@ export function AccountPicker({
 }) {
   const { accounts } = useFinance()
   const [verTodas, setVerTodas] = useState(false)
+  const [abierto, setAbierto] = useState(false)
 
   const visibles = useMemo(() => {
     if (!soloConSaldo || verTodas) return accounts
@@ -61,65 +66,94 @@ export function AccountPicker({
 
   const escondidas = accounts.length - visibles.length
   const cuenta = accounts.find((a) => a.id === accountId)
-  const bolsillos = cuenta?.pockets ?? []
+  const bolsillo = pocketId ? (cuenta?.pockets ?? []).find((p) => p.id === pocketId) : undefined
+
+  const elegir = (c: string, b?: string) => { haptic(6); onChange(c, b); setAbierto(false) }
 
   return (
-    <>
-      <ScrollStrip className="mb-2">
+    <div className="mb-3">
+      <Desplegable
+        abierto={abierto}
+        onToggle={() => setAbierto((o) => !o)}
+        cabecera={
+          cuenta ? (
+            <>
+              <InstitutionBadge institution={cuenta.institution} color={cuenta.color} size="sm" />
+              <span className="min-w-0 flex-1 truncate text-left text-[16px] font-medium text-label">
+                {cuenta.name}
+                {bolsillo && <span className="text-label-secondary"> · {bolsillo.name}</span>}
+              </span>
+              {cuenta.currency === 'USD' && <span className="text-[11px] text-label-tertiary">USD</span>}
+            </>
+          ) : (
+            <span className="text-[16px] text-label-tertiary">Elegir cuenta</span>
+          )
+        }
+      >
         {visibles.map((acc) => {
-          const activa = acc.id === accountId
+          const activa = acc.id === accountId && !pocketId
+          const bolsillos = acc.pockets ?? []
           return (
-            <button
-              key={acc.id}
-              onClick={() => { haptic(6); onChange(acc.id, undefined) }}
-              className={cn(
-                'press flex shrink-0 items-center gap-2 rounded-pill border py-1 pl-1 pr-3 text-[12px] font-medium transition-colors',
-                activa ? 'border-transparent bg-fill-4 text-label' : 'border-hairline text-label-secondary',
-              )}
-            >
-              <InstitutionBadge institution={acc.institution} color={acc.color} size="xs" />
-              {acc.name}
-              {acc.currency === 'USD' && <span className="text-[10px] text-label-tertiary">USD</span>}
-            </button>
+            <div key={acc.id}>
+              <button
+                type="button"
+                onClick={() => elegir(acc.id, undefined)}
+                className={cn(
+                  'flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors',
+                  activa ? 'bg-fill-3' : 'active:bg-fill-2',
+                )}
+              >
+                <InstitutionBadge institution={acc.institution} color={acc.color} size="sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] text-label">{acc.name}</span>
+                  {/* Con bolsillos, la fila de la cuenta es su saldo general. */}
+                  {bolsillos.length > 0 && (
+                    <span className="block text-[11px] text-label-tertiary">Saldo general</span>
+                  )}
+                </span>
+                <span className="tnum shrink-0 text-[13px] text-label-secondary">
+                  {formatMoney(bolsillos.length ? acc.balance : accountTotal(acc), acc.currency)}
+                </span>
+                {activa && <Check size={16} className="shrink-0 text-accent-blue" />}
+              </button>
+              {bolsillos.map((p) => {
+                const elegido = acc.id === accountId && pocketId === p.id
+                return (
+                  <button
+                    type="button"
+                    key={p.id}
+                    onClick={() => elegir(acc.id, p.id)}
+                    className={cn(
+                      'flex w-full items-center gap-2.5 rounded-lg py-1.5 pl-10 pr-2 text-left transition-colors',
+                      elegido ? 'bg-fill-3' : 'active:bg-fill-2',
+                    )}
+                  >
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: p.color ?? '#98989F' }} />
+                    <span className="min-w-0 flex-1 truncate text-[14px] text-label">{p.name}</span>
+                    <span className="tnum shrink-0 text-[12px] text-label-tertiary">
+                      {formatMoney(p.balance, acc.currency)}
+                    </span>
+                    {elegido && <Check size={15} className="shrink-0 text-accent-blue" />}
+                  </button>
+                )
+              })}
+            </div>
           )
         })}
         {/* Nada queda inalcanzable: si se escondió alguna, se puede pedir. */}
         {escondidas > 0 && (
           <button
+            type="button"
             onClick={() => { haptic(6); setVerTodas(true) }}
-            className="press shrink-0 rounded-pill border border-dashed border-hairline px-3 py-1 text-[12px] font-medium text-label-tertiary"
+            className="press mt-1 w-full rounded-lg border border-dashed border-hairline px-3 py-2 text-[13px] font-medium text-label-tertiary"
           >
-            Ver {escondidas} más
+            Ver {escondidas} más (sin saldo)
           </button>
         )}
-      </ScrollStrip>
-
-      {bolsillos.length > 0 && (
-        <ScrollStrip className="mb-3">
-          <button
-            onClick={() => { haptic(6); onChange(accountId, undefined) }}
-            className={cn(
-              'press shrink-0 rounded-pill border px-3 py-1 text-[12px] font-medium transition-colors',
-              !pocketId ? 'border-transparent bg-fill-4 text-label' : 'border-hairline text-label-secondary',
-            )}
-          >
-            General
-          </button>
-          {bolsillos.map((p) => (
-            <button
-              key={p.id}
-              onClick={() => { haptic(6); onChange(accountId, p.id) }}
-              className={cn(
-                'press flex shrink-0 items-center gap-1.5 rounded-pill border px-3 py-1 text-[12px] font-medium transition-colors',
-                pocketId === p.id ? 'border-transparent bg-fill-4 text-label' : 'border-hairline text-label-secondary',
-              )}
-            >
-              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: p.color ?? '#98989F' }} />
-              {p.name}
-            </button>
-          ))}
-        </ScrollStrip>
-      )}
-    </>
+        {!accounts.length && (
+          <p className="px-2 py-6 text-center text-[13px] text-label-secondary">Todavía no hay cuentas.</p>
+        )}
+      </Desplegable>
+    </div>
   )
 }
