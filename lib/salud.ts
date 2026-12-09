@@ -67,6 +67,9 @@ export const GRUPO_POR_CATEGORIA: Record<string, Grupo> = {
   education: 'necesidades', kids: 'necesidades', family: 'necesidades', legal: 'necesidades',
   taxes: 'necesidades', fees: 'necesidades', interest: 'necesidades', 'loan-payment': 'necesidades',
   installment: 'necesidades', 'work-expense': 'necesidades', shipping: 'necesidades',
+  bus: 'necesidades', fines: 'necesidades', mortgage: 'necesidades', 'domestic-help': 'necesidades',
+  'prepaid-health': 'necesidades', 'lab-tests': 'necesidades', vet: 'necesidades', stationery: 'necesidades',
+  'school-supplies': 'necesidades', lunch: 'necesidades',
 
   // Deseos
   food: 'deseos', delivery: 'deseos', coffee: 'deseos', drinks: 'deseos', snacks: 'deseos',
@@ -76,9 +79,12 @@ export const GRUPO_POR_CATEGORIA: Record<string, Grupo> = {
   gifts: 'deseos', pets: 'deseos', shoes: 'deseos', tools: 'deseos', beauty: 'deseos',
   gym: 'deseos', books: 'deseos', courses: 'deseos', languages: 'deseos', donation: 'deseos',
   furniture: 'deseos', other: 'deseos',
+  'fast-food': 'deseos', sweets: 'deseos', liquor: 'deseos', 'car-wash': 'deseos', appliances: 'deseos',
+  decor: 'deseos', tv: 'deseos', garden: 'deseos', cosmetics: 'deseos', parties: 'deseos', outings: 'deseos',
+  betting: 'deseos', jewelry: 'deseos', partner: 'deseos', church: 'deseos',
 
   // Ahorro e inversión
-  'to-savings': 'ahorro', 'to-investment': 'ahorro', 'loan-given': 'ahorro',
+  'to-savings': 'ahorro', 'to-investment': 'ahorro', 'loan-given': 'ahorro', 'pension-contrib': 'ahorro',
 }
 
 /**
