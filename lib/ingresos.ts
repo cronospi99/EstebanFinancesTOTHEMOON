@@ -79,6 +79,11 @@ export const ORIGEN_POR_CATEGORIA: Record<string, OrigenIngreso> = {
   'rent-income': 'fijo',
   dividends: 'fijo',
   returns: 'fijo',
+  // La prima y las cesantías tienen fecha fija por ley (junio-diciembre y
+  // febrero), y la pensión llega cada mes igual que un sueldo.
+  prima: 'fijo',
+  severance: 'fijo',
+  'pension-income': 'fijo',
 
   // Variables: dependen de ti, y por eso se pueden estimar del historial.
   freelance: 'variable',
@@ -89,11 +94,19 @@ export const ORIGEN_POR_CATEGORIA: Record<string, OrigenIngreso> = {
   bonus: 'variable',
   cashback: 'variable',
   'other-income': 'variable',
+  overtime: 'variable',
+  commissions: 'variable',
+  'tips-income': 'variable',
+  crypto: 'variable',
+  'family-support': 'variable',
 
   // Extraordinarios: dependen del azar o de que alguien decida.
   gambling: 'extraordinario',
   'gift-income': 'extraordinario',
   refund: 'extraordinario',
+  prizes: 'extraordinario',
+  resale: 'extraordinario',
+  'tax-refund': 'extraordinario',
 }
 
 const CLAVE_AJUSTES = 'eftm.ingresos.origen'
