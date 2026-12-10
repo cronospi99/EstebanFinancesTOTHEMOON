@@ -198,8 +198,7 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () =>
         <div className="px-5 pb-8 pt-4 text-center">
           <h2 className="text-[17px] font-semibold text-label">Primero crea una cuenta</h2>
           <p className="mx-auto mt-2 max-w-[260px] text-[14px] leading-relaxed text-label-secondary">
-            Todo movimiento pertenece a una cuenta, así que necesitas al menos una
-            antes de registrar gastos.
+            Necesitas una cuenta para registrar gastos.
           </p>
           <Link
             href="/gastos" onClick={onClose}

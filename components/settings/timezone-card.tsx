@@ -169,11 +169,11 @@ export function TimezoneCard() {
         )}
       </Card>
 
-      <p className="mt-2 px-1 text-[12px] leading-relaxed text-label-tertiary">
-        Decide a qué día pertenece cada movimiento. Con la zona equivocada, un
-        gasto de las once de la noche aparece fechado al día siguiente.
-        {!zonaValida(activa) && ' La zona guardada no la reconoce este navegador.'}
-      </p>
+      {!zonaValida(activa) && (
+        <p className="mt-2 px-1 text-[12px] leading-relaxed text-label-tertiary">
+          La zona guardada no la reconoce este navegador.
+        </p>
+      )}
     </>
   )
 }

@@ -77,9 +77,8 @@ export function DolarCard() {
                 </span>
               </div>
               <p className="mt-0.5 text-[11.5px] leading-snug text-label-tertiary">
-                Lo que el dólar te ha dado o quitado sobre {impacto.movimientos}{' '}
-                {impacto.movimientos === 1 ? 'movimiento' : 'movimientos'} que guardaron
-                la tasa de su día, comparada con la de hoy.
+                Sobre {impacto.movimientos}{' '}
+                {impacto.movimientos === 1 ? 'movimiento' : 'movimientos'}.
               </p>
             </div>
           )}

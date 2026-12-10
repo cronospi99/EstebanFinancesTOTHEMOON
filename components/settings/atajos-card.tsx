@@ -129,10 +129,6 @@ export function AtajosCard() {
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-medium text-label">Atajos y automatizaciones</p>
-          <p className="mt-0.5 text-[12.5px] leading-snug text-label-secondary">
-            Registra un gasto desde un atajo de iOS, desde Siri o desde cualquier cosa
-            que sepa abrir una URL.
-          </p>
         </div>
       </div>
 

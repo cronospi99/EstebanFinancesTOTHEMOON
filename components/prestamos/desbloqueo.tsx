@@ -50,9 +50,7 @@ export function DesbloqueoPrestamos({ className }: { className?: string }) {
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold text-label">Préstamos a clientes</p>
           <p className="mt-0.5 text-[13px] leading-relaxed text-label-secondary">
-            Lleva la plata que prestas con interés mensual fijo: cuánto debe cada
-            cliente, cuándo corta y cuánto te paga el mes que viene. Se abre con
-            un código.
+            Se abre con un código.
           </p>
         </div>
       </div>

@@ -232,8 +232,7 @@ export function TransferSheet({
         </label>
         {origen && !destinos.length && hayEfectivo ? (
           <p className="mb-3 px-1 text-[12px] leading-relaxed text-label-tertiary">
-            No hay otra cuenta en {origen.currency}. Una transferencia entre monedas
-            necesitaría fijar a qué tasa se convirtió.
+            No hay otra cuenta en {origen.currency}.
           </p>
         ) : (
           <ScrollStrip className="mb-3">
@@ -335,11 +334,6 @@ export function TransferSheet({
           {mismaCuenta ? 'Mover' : 'Transferir'}
           {importe > 0 && origen ? ` ${formatMoney(importe, origen.currency)}` : ''}
         </button>
-        <p className="mt-2 px-1 text-center text-[12px] leading-relaxed text-label-tertiary">
-          {mismaCuenta
-            ? 'El saldo de la cuenta no cambia: el dinero solo pasa de un bolsillo a otro.'
-            : 'No cuenta como gasto ni como ingreso: el dinero solo cambia de sitio.'}
-        </p>
       </div>
     </Sheet>
   )

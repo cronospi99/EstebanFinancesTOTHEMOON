@@ -148,10 +148,6 @@ export function ImportarSheet({ open, onClose }: { open: boolean; onClose: () =>
         {/* ---- Paso 1: el archivo ---- */}
         {paso === 'archivo' && (
           <>
-            <p className="mb-4 text-[13.5px] leading-relaxed text-label-secondary">
-              El CSV que descarga tu banco. En el siguiente paso dices qué columna es
-              la fecha y cuál el valor, y verás todo antes de que se guarde nada.
-            </p>
             <input
               ref={entrada}
               type="file"
@@ -305,11 +301,6 @@ export function ImportarSheet({ open, onClose }: { open: boolean; onClose: () =>
             </div>
             <p className="text-[17px] font-semibold text-label">
               {guardadas} {guardadas === 1 ? 'movimiento importado' : 'movimientos importados'}
-            </p>
-            <p className="max-w-[280px] text-[13px] leading-relaxed text-label-secondary">
-              Quedaron marcados como importados, así que se pueden distinguir de los
-              que registraste a mano. Volver a importar el mismo archivo no los
-              duplicará.
             </p>
             <button
               onClick={cerrar}

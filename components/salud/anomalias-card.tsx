@@ -49,9 +49,7 @@ export function AnomaliasCard() {
             <Zap size={17} />
           </div>
           <p className="text-[13.5px] leading-snug text-label-secondary">
-            Nada raro en tus movimientos recientes. Se revisan cobros duplicados,
-            categorías disparadas, cargos que se repiten sin estar registrados y
-            subidas de precio.
+            Nada raro en tus movimientos recientes.
           </p>
         </Card>
       </section>

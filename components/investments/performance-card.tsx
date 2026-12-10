@@ -116,12 +116,7 @@ export function PerformanceCard({ moneda, enMoneda }: { moneda: Currency; enMone
             <span className="mt-0.5 block text-label-tertiary/70">{fallos[0]}</span>
           )}
         </p>
-      ) : (
-        <p className="mt-3 text-[11px] leading-relaxed text-label-tertiary">
-          El porcentaje descuenta los aportes del período. La conversión a pesos
-          usa la tasa de hoy en toda la serie.
-        </p>
-      )}
+      ) : null}
     </Card>
   )
 }

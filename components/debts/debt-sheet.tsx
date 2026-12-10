@@ -139,8 +139,7 @@ export function DebtSheet({
         {conAbonos ? (
           <p className="mb-4 rounded-xl border border-hairline bg-fill-1 px-4 py-3 text-[13px] leading-relaxed text-label-secondary">
             {direction === 'lent' ? 'Le prestaste tú.' : 'Te prestaron a ti.'} No se
-            puede cambiar el sentido: ya hay abonos registrados y cada uno movió
-            una cuenta en su dirección.
+            puede cambiar: ya hay abonos registrados.
           </p>
         ) : (
           <Segmented
@@ -180,13 +179,8 @@ export function DebtSheet({
         </label>
         <MoneyInput
           value={principal} onChange={setPrincipal} currency={currency}
-          placeholder={currency === 'USD' ? '500' : '1.500.000'} className="mb-1"
+          placeholder={currency === 'USD' ? '500' : '1.500.000'} className="mb-4"
         />
-        <p className="mb-4 px-1 text-[12px] text-label-tertiary">
-          El monto original. {direction === 'lent'
-            ? 'Lo que te ha devuelto se registra aparte, abono a abono.'
-            : 'Lo que llevas pagado se registra aparte, abono a abono.'}
-        </p>
 
         {/* ---- Interés ---------------------------------------------------- */}
         <button
@@ -236,7 +230,6 @@ export function DebtSheet({
                 {periodo === 'mensual'
                   ? `Equivale a ${formatPercent(anual, false, 1)} efectivo anual.`
                   : `Equivale a ${formatPercent(mensualDesdeAnual(anual), false, 2)} mensual.`}
-                {' '}Corre sobre el saldo pendiente, así que cada abono lo baja.
               </p>
             )}
           </div>

@@ -83,10 +83,6 @@ export function IngresosRecurrentesCard() {
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-medium text-label">Ingresos recurrentes</p>
-          <p className="mt-0.5 text-[12.5px] leading-snug text-label-secondary">
-            Lo que entra todos los meses. Es lo que hace que la proyección de liquidez
-            sepa cuándo vuelve a subir el saldo.
-          </p>
         </div>
       </div>
 
@@ -111,12 +107,6 @@ export function IngresosRecurrentesCard() {
         </button>
       )}
 
-      <p className="mt-3 text-[11.5px] leading-relaxed text-label-tertiary">
-        No se anotan solos como movimientos, a diferencia de las suscripciones. Un
-        cobro que no llegó se corrige con un toque; un sueldo que la app da por
-        recibido y no llegó deja el saldo mintiendo hacia arriba, que es el lado caro
-        de equivocarse.
-      </p>
     </Card>
   )
 }
@@ -212,10 +202,6 @@ function FilaIngreso({ ingreso: i }: { ingreso: RecurringIncome }) {
             {accounts.find((a) => a.id === pagado.accountId) && ` en ${accounts.find((a) => a.id === pagado.accountId)!.name}`}
             , por <span className="tnum font-semibold text-accent-green">{formatMoney(pagado.amount, pagado.currency)}</span>.
           </p>
-          <p className="mt-1 text-[11.5px] leading-relaxed text-label-tertiary">
-            Desvincular no borra el movimiento: solo deja de contar como el pago de este ingreso.
-            Para borrarlo, hazlo desde Gastos.
-          </p>
           <button
             onClick={() => { haptic([14, 30]); void vincularIngreso(pagado.id, null); setPanel(null) }}
             className="press mt-2 flex items-center gap-1.5 rounded-xl border border-hairline px-3 py-2 text-[13px] font-medium text-label-secondary"
@@ -308,9 +294,6 @@ function PanelCobro({ ingreso: i, onListo }: { ingreso: RecurringIncome; onListo
               )
             })}
           </div>
-          <p className="mt-1.5 px-1 text-[11.5px] text-label-tertiary">
-            Se queda como está —importe, fecha y cuenta— y pasa a contar como el pago de {i.name}.
-          </p>
         </div>
       )}
 

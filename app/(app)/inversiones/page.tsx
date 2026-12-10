@@ -110,7 +110,7 @@ export default function InvestmentsPage() {
 
   return (
     <div className="space-y-6 px-5">
-      <PageHeader title="Inversiones" subtitle="Portafolio en tiempo real" />
+      <PageHeader title="Inversiones" />
 
       <Card className="p-5">
         <div className="mb-1 flex items-center justify-between gap-2">

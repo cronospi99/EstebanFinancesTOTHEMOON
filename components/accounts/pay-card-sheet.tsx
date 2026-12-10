@@ -137,8 +137,7 @@ export function PayCardSheet({ open, onClose }: { open: boolean; onClose: () => 
             </label>
             {!origenes.length ? (
               <p className="mb-3 px-1 text-[12px] leading-relaxed text-label-tertiary">
-                No hay ninguna cuenta en {moneda} desde la que pagar. Pagar una tarjeta
-                con otra no la paga: solo mueve la deuda de sitio.
+                No hay ninguna cuenta en {moneda} desde la que pagar.
               </p>
             ) : (
               <ScrollStrip className="mb-4">
@@ -237,9 +236,6 @@ export function PayCardSheet({ open, onClose }: { open: boolean; onClose: () => 
             >
               Pagar{importe > 0 ? ` ${formatMoney(importe, moneda)}` : ''}
             </button>
-            <p className="mt-2 px-1 text-center text-[12px] leading-relaxed text-label-tertiary">
-              No cuenta como gasto: el gasto fue cuando pasaste la tarjeta.
-            </p>
           </>
         )}
       </div>
