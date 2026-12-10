@@ -1,5 +1,6 @@
 'use client'
 
+import { expandirDivisiones } from './divisiones'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createClient, isSupabaseConfigured } from './supabase/client'
 import {
@@ -367,6 +368,8 @@ interface FinanceContextValue extends State {
   deleteTrade: (id: string) => Promise<void>
   setBudget: (categoryId: string, amount: number, dailyCap?: number | null) => void
   removeBudget: (categoryId: string) => void
+  /** Activa o quita el arrastre al mes siguiente de un presupuesto. */
+  setRollover: (categoryId: string, on: boolean) => void
   /**
    * Aparta dinero de una cuenta en un presupuesto, o lo devuelve con un
    * importe negativo. No mueve el saldo de la cuenta: solo deja de estar libre.
@@ -615,6 +618,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
               categoryId: b.category_id,
               amount: Number(b.amount),
               dailyCap: b.daily_cap == null ? undefined : Number(b.daily_cap),
+              rollover: b.rollover ? true : undefined,
             })),
             goals: (goals.data ?? []).map(rowToGoal),
             trades: conservar(trades, () => (trades.data ?? []).map(rowToTrade), previo.trades),
@@ -852,6 +856,9 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       if (full.reembolsoDe) {
         await remote()?.from('transactions').update({ refund_of_id: full.reembolsoDe }).eq('id', full.id)
       }
+      if (full.facturaElectronica || full.splits?.length) {
+        await remote()?.from('transactions').update(txExtrasToRow(full)).eq('id', full.id)
+      }
       return full.id
     },
     [remote, marcarCambiadas],
@@ -882,7 +889,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
           accounts,
         }
       })
-      await remote()?.from('transactions').update(txPatchToRow(patch)).eq('id', id)
+      const base = txPatchToRow(patch)
+      if (Object.keys(base).length) await remote()?.from('transactions').update(base).eq('id', id)
+      const extras = txExtrasToRow(patch)
+      if (Object.keys(extras).length) await remote()?.from('transactions').update(extras).eq('id', id)
     },
     [remote, marcarCambiadas],
   )
@@ -1217,7 +1227,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       setState((s) => {
         const previo = s.budgets.find((b) => b.categoryId === categoryId)
         capFinal = dailyCap === undefined ? previo?.dailyCap : (dailyCap ?? undefined)
-        const actualizado: Budget = { categoryId, amount, dailyCap: capFinal }
+        const actualizado: Budget = { categoryId, amount, dailyCap: capFinal, rollover: previo?.rollover }
         return {
           ...s,
           budgets: previo
@@ -1251,6 +1261,22 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       if (sb) {
         delEspacio(sb.from('budgets').delete().eq('category_id', categoryId)).then(() => {}, () => {})
         delEspacio(sb.from('budget_allocations').delete().eq('category_id', categoryId)).then(() => {}, () => {})
+      }
+    },
+    [remote],
+  )
+
+  const setRollover = useCallback(
+    (categoryId: string, on: boolean) => {
+      setState((s) => ({
+        ...s,
+        budgets: s.budgets.map((b) => (b.categoryId === categoryId ? { ...b, rollover: on || undefined } : b)),
+      }))
+      // Aparte del upsert del importe: sin la migración falla solo esto.
+      const sb = remote()
+      if (sb) {
+        const q = sb.from('budgets').update({ rollover: on }).eq('category_id', categoryId)
+        ;(servidorConEspacios() ? q.eq('espacio', espacioActual()) : q).then(() => {}, () => {})
       }
     },
     [remote],
@@ -1828,7 +1854,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       addPocket, updatePocket, deletePocket,
       addHolding, updateHolding, deleteHolding,
       registrarOperacion, updateTrade, deleteTrade,
-      setBudget, removeBudget, asignarABolsillo, quitarAsignacion, setDailyCap,
+      setBudget, removeBudget, setRollover, asignarABolsillo, quitarAsignacion, setDailyCap,
       addGoal, updateGoal, deleteGoal, resetDemo, signOut,
       addDebt, updateDebt, deleteDebt, abonarDeuda, deleteDebtPayment, deudasError,
       addSubscription, updateSubscription, deleteSubscription, confirmarCobro, suscripcionesError,
@@ -1840,7 +1866,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
      updateAccount, deleteAccount, aplicarMovimientosAlSaldo, asegurarPlataforma, asegurarEfectivo,
      addPocket, updatePocket, deletePocket, addHolding,
      updateHolding, deleteHolding, registrarOperacion, updateTrade, deleteTrade,
-     setBudget, removeBudget, asignarABolsillo, quitarAsignacion, setDailyCap,
+     setBudget, removeBudget, setRollover, asignarABolsillo, quitarAsignacion, setDailyCap,
      addGoal, updateGoal, deleteGoal, resetDemo, signOut,
      addDebt, updateDebt, deleteDebt, abonarDeuda, deleteDebtPayment, deudasError,
      addSubscription, updateSubscription, deleteSubscription, confirmarCobro, suscripcionesError,
@@ -1866,7 +1892,7 @@ export function useFinance() {
  */
 export function useMovimientosNetos() {
   const { transactions, fxRate } = useFinance()
-  return useMemo(() => netearReembolsos(transactions, fxRate), [transactions, fxRate])
+  return useMemo(() => expandirDivisiones(netearReembolsos(transactions, fxRate)), [transactions, fxRate])
 }
 
 /** Saldo total de una cuenta: el general más el de sus bolsillos. */
@@ -2405,6 +2431,12 @@ export function useMonthSummary(month = monthKey()) {
   }, [transactions, month])
 }
 
+/** «2026-12» → «2026-11». */
+export function mesAnterior(clave: string): string {
+  const [a, m] = clave.split('-').map(Number)
+  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, '0')}`
+}
+
 export function useSpendByCategory(month = monthKey()) {
   const transactions = useMovimientosNetos()
   return useMemo(() => {
@@ -2499,6 +2531,10 @@ export interface Bolsillo {
   hoy: number
   /** Lo que queda del dinero apartado. Negativo = se gastó más de lo apartado. */
   disponible: number
+  /** Lo que sobró (+) o faltó (−) el mes anterior, si el presupuesto arrastra. */
+  arrastre: number
+  /** Tope de este mes: `amount` más el arrastre. */
+  tope: number
   /** De qué cuentas salió, con cuánto de cada una. */
   origenes: { accountId?: string; amount: number }[]
 }
@@ -2514,6 +2550,7 @@ export interface Bolsillo {
 export function useBolsillos(): Bolsillo[] {
   const { budgets, allocations } = useFinance()
   const mes = useSpendByCategory()
+  const anterior = useSpendByCategory(mesAnterior(monthKey()))
   const { porCategoria: hoy } = useSpendToday()
 
   return useMemo(() => {
@@ -2534,9 +2571,15 @@ export function useBolsillos(): Bolsillo[] {
         porCuenta.set(clave, (porCuenta.get(clave) ?? 0) + a.amount)
       }
 
+      const arrastre = b.rollover
+        ? b.amount - (anterior.find((m) => m.categoryId === b.categoryId)?.amount ?? 0)
+        : 0
+
       return {
         categoryId: b.categoryId,
         amount: b.amount,
+        arrastre,
+        tope: Math.max(0, b.amount + arrastre),
         dailyCap: b.dailyCap,
         asignado,
         gastado,
@@ -2548,7 +2591,7 @@ export function useBolsillos(): Bolsillo[] {
           .sort((a, b2) => b2.amount - a.amount),
       }
     })
-  }, [budgets, allocations, mes, hoy])
+  }, [budgets, allocations, mes, anterior, hoy])
 }
 
 export type RangeKey = '1D' | '5D' | '1S' | '1M' | '3M' | '6M' | '1A' | '5A'
@@ -3039,6 +3082,8 @@ const rowToTx = (r: Row): Transaction => ({
   merchant: r.merchant ?? undefined,
   source: r.source ?? undefined,
   externalId: r.external_id ?? undefined,
+  facturaElectronica: r.e_invoice ? true : undefined,
+  splits: Array.isArray(r.splits) && r.splits.length ? r.splits.map((x: Row) => ({ categoryId: String(x.categoryId), amount: Number(x.amount) })) : undefined,
 })
 const txToRow = (t: Transaction) => ({
   ...columnaEspacio(),
@@ -3074,6 +3119,16 @@ const txPatchToRow = (p: Partial<Transaction>) => {
   if ('merchant' in p) r.merchant = p.merchant ?? null
   if (p.source !== undefined) r.source = p.source
   if ('externalId' in p) r.external_id = p.externalId ?? null
+  return r
+}
+/**
+ * Columnas nuevas (factura y división), aparte del resto: si la migración no
+ * está aplicada falla solo esta escritura y el movimiento se guarda igual.
+ */
+const txExtrasToRow = (p: Partial<Transaction>) => {
+  const r: Row = {}
+  if ('facturaElectronica' in p) r.e_invoice = Boolean(p.facturaElectronica)
+  if ('splits' in p) r.splits = p.splits?.length ? p.splits : null
   return r
 }
 const rowToHolding = (r: Row): Holding => ({

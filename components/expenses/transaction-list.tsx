@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Trash2 } from 'lucide-react'
+import { ReceiptText, Trash2 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { CategoryIcon } from '@/components/ui/category-icon'
 import { EditTransactionSheet } from './edit-transaction-sheet'
@@ -139,6 +139,9 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
                               Reembolso
                             </span>
                           )}
+                          {tx.facturaElectronica && (
+                            <ReceiptText size={13} aria-label="Factura electrónica" className="shrink-0 text-accent-green" />
+                          )}
                           {tx.pending && (
                             <span className="shrink-0 rounded-pill bg-accent-orange/15 px-1.5 py-px text-[10px] font-semibold text-accent-orange">
                               Sin confirmar
@@ -146,7 +149,7 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
                           )}
                         </div>
                         <div className="truncate text-[12px] text-label-tertiary">
-                          {cat.name} · {account?.name ?? 'Cuenta'}
+                          {tx.splits && tx.splits.length > 1 ? `${tx.splits.length} categorías` : cat.name} · {account?.name ?? 'Cuenta'}
                           {tx.type === 'expense' && devuelto.get(tx.id) ? (
                             <span className="text-accent-green"> · te devolvieron {formatMoney(devuelto.get(tx.id)!, tx.currency)}</span>
                           ) : null}

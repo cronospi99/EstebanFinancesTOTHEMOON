@@ -2,11 +2,13 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowRight, CalendarDays, Trash2, Undo2 } from 'lucide-react'
+import { ArrowRight, CalendarDays, Plus, Split, Trash2, Undo2, X } from 'lucide-react'
 import { Sheet } from '@/components/ui/sheet'
 import { Segmented } from '@/components/ui/segmented'
 import { AccountPicker } from '@/components/ui/account-picker'
 import { CategoryPicker } from '@/components/ui/category-picker'
+import { MoneyInput } from '@/components/ui/money-input'
+import { Casilla } from '@/components/ui/interruptor'
 import { ReembolsoSheet } from './reembolso-sheet'
 import { categoriasPara, categoryById } from '@/lib/categories'
 import { formatDate, formatKeypad, formatMoney, parseKeypad } from '@/lib/format'
@@ -79,6 +81,9 @@ export function EditTransactionSheet({
   const [note, setNote] = useState('')
   const [dia, setDia] = useState('')
   const [confirmarBorrado, setConfirmarBorrado] = useState(false)
+  const [factura, setFactura] = useState(false)
+  /** Trozos del gasto dividido, con el importe en crudo. Vacío = sin dividir. */
+  const [trozos, setTrozos] = useState<{ categoryId: string; raw: string }[]>([])
 
   // Al abrir sobre otro movimiento, el formulario se rellena con el suyo.
   useEffect(() => {
@@ -91,6 +96,8 @@ export function EditTransactionSheet({
     setNote(transaction.description)
     setDia(diaLocal(transaction.occurredAt))
     setConfirmarBorrado(false)
+    setFactura(Boolean(transaction.facturaElectronica))
+    setTrozos((transaction.splits ?? []).map((p) => ({ categoryId: p.categoryId, raw: String(p.amount).replace('.', ',') })))
   }, [transaction])
 
   const cuenta = accounts.find((a) => a.id === accountId)
@@ -130,7 +137,27 @@ export function EditTransactionSheet({
     if (!categorias.some((c) => c.id === categoryId)) setCategoryId(categorias[0]?.id ?? 'other')
   }, [categorias, categoryId])
 
-  const puedeGuardar = Boolean(transaction) && amount > 0 && Boolean(accountId)
+  const dividido = mode === 'expense' && trozos.length > 1
+  const sumaTrozos = trozos.reduce((t, p) => t + parseKeypad(p.raw), 0)
+  const faltaTrozos = Math.round((amount - sumaTrozos) * 100) / 100
+  const puedeGuardar = Boolean(transaction) && amount > 0 && Boolean(accountId) && (!dividido || faltaTrozos === 0)
+
+  function empezarDivision() {
+    haptic(6)
+    setTrozos([
+      { categoryId, raw: raw },
+      { categoryId: categorias.find((c) => c.id !== categoryId)?.id ?? 'other', raw: '' },
+    ])
+  }
+
+  // Con un solo trozo ya no hay división: queda su categoría.
+  useEffect(() => {
+    if (trozos.length === 1) { setCategoryId(trozos[0].categoryId); setTrozos([]) }
+  }, [trozos])
+
+  function cambiarTrozo(i: number, cambio: Partial<{ categoryId: string; raw: string }>) {
+    setTrozos((ts) => ts.map((t, j) => (j === i ? { ...t, ...cambio } : t)))
+  }
 
   function guardar() {
     if (!transaction || !puedeGuardar) return
@@ -142,7 +169,20 @@ export function EditTransactionSheet({
       description: note.trim() || (esTraspaso ? 'Transferencia' : categoryById(categoryId).name),
       occurredAt: conNuevoDia(transaction.occurredAt, dia),
       // El tipo, la categoría y las dos puntas de un traspaso no se tocan.
-      ...(esTraspaso ? null : esDevolucion ? { accountId, pocketId } : { type: mode, categoryId, accountId, pocketId }),
+      ...(esTraspaso ? null : esDevolucion ? { accountId, pocketId } : {
+        type: mode,
+        // Dividido, la categoría principal es la del trozo más grande.
+        categoryId: dividido
+          ? [...trozos].sort((a, b) => parseKeypad(b.raw) - parseKeypad(a.raw))[0].categoryId
+          : categoryId,
+        accountId, pocketId,
+      }),
+      ...(!esTraspaso && !esDevolucion && (dividido || transaction.splits?.length)
+        ? { splits: dividido ? trozos.map((p) => ({ categoryId: p.categoryId, amount: parseKeypad(p.raw) })) : undefined }
+        : null),
+      ...(mode === 'expense' && factura !== Boolean(transaction.facturaElectronica)
+        ? { facturaElectronica: factura || undefined }
+        : null),
     }).catch(() => {
       /* El cambio ya está en el estado en memoria — ver "cola de escrituras". */
     })
@@ -259,13 +299,63 @@ export function EditTransactionSheet({
               onChange={(c, b) => { setAccountId(c); setPocketId(b) }}
             />
 
-            {/* Categoría */}
-            <div className="mt-3">
-              <Etiqueta>Categoría</Etiqueta>
+            {/* Categoría, o varias si el gasto está dividido */}
+            <div className="mt-3 flex items-center justify-between">
+              <Etiqueta>{dividido ? 'Dividido en' : 'Categoría'}</Etiqueta>
+              {mode === 'expense' && !dividido && (
+                <button
+                  type="button" onClick={empezarDivision}
+                  className="press mb-2 flex items-center gap-1 px-1 text-[13px] font-medium text-accent-blue"
+                >
+                  <Split size={14} /> Dividir
+                </button>
+              )}
             </div>
-            <div className="mb-5">
-              <CategoryPicker mode={mode} value={categoryId} onChange={setCategoryId} />
-            </div>
+            {dividido ? (
+              <div className="mb-5 space-y-2">
+                {trozos.map((p, i) => (
+                  <div key={i} className="rounded-xl border border-hairline bg-fill-1 p-2">
+                    <div className="mb-2 flex items-center gap-2">
+                      <MoneyInput
+                        value={p.raw} onChange={(v) => cambiarTrozo(i, { raw: v })}
+                        currency={currency} size="sm" className="flex-1"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => { haptic(6); setTrozos((ts) => ts.filter((_, j) => j !== i)) }}
+                        aria-label="Quitar"
+                        className="press-icon shrink-0 p-1.5 text-label-tertiary"
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                    <CategoryPicker mode="expense" value={p.categoryId} onChange={(c) => cambiarTrozo(i, { categoryId: c })} />
+                  </div>
+                ))}
+                <div className="flex items-center justify-between px-1">
+                  <button
+                    type="button"
+                    onClick={() => { haptic(6); setTrozos((ts) => [...ts, { categoryId: 'other', raw: faltaTrozos > 0 ? String(faltaTrozos).replace('.', ',') : '' }]) }}
+                    className="press flex items-center gap-1 text-[13px] font-medium text-accent-blue"
+                  >
+                    <Plus size={14} /> Categoría
+                  </button>
+                  {faltaTrozos !== 0 && (
+                    <span className="tnum text-[12px] font-medium text-accent-orange">
+                      {faltaTrozos > 0 ? 'Faltan' : 'Sobran'} {formatMoney(Math.abs(faltaTrozos), currency)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="mb-5">
+                <CategoryPicker mode={mode} value={categoryId} onChange={setCategoryId} />
+              </div>
+            )}
+
+            {mode === 'expense' && (
+              <Casilla etiqueta="Factura electrónica" activo={factura} onChange={setFactura} className="mb-5" />
+            )}
 
             {/* Lo que te devolvieron de este gasto, y cómo anotar más. */}
             {transaction?.type === 'expense' && mode === 'expense' && (
