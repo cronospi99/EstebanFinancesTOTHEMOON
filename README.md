@@ -1386,7 +1386,10 @@ Lo que falta, en orden de lo que más duele.
       ella, los préstamos de solo intereses se guardan igual, pero uno en
       cuotas fijas no llega al servidor y la página de préstamos lo avisa. Y `20261207120000_reembolsos`: sin
       ella, el reembolso se guarda y el saldo sube igual, pero sin el vínculo
-      al gasto, y tras recargar contaría como un ingreso.
+      al gasto, y tras recargar contaría como un ingreso. Y
+      `20261210120000_factura_division_arrastre`: sin ella, la casilla de
+      factura electrónica, la división de un gasto y el arrastre de
+      presupuesto funcionan en el teléfono pero no sobreviven a recargar.
 - [ ] **Volver a desplegar tras añadirlas.** Vercel congela las variables en el
       build. *Ajustes → Datos de mercado* confirma si el servidor las ve, y el
       pie de esa pantalla dice qué commit está sirviendo la app.

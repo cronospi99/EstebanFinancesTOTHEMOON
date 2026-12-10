@@ -9,6 +9,7 @@ import { Segmented } from '@/components/ui/segmented'
 import { AccountPicker } from '@/components/ui/account-picker'
 import { CategoryPicker } from '@/components/ui/category-picker'
 import { Desplegable } from '@/components/ui/desplegable'
+import { Casilla } from '@/components/ui/interruptor'
 import { CategoryIcon } from '@/components/ui/category-icon'
 import { ReembolsoSheet } from '@/components/expenses/reembolso-sheet'
 import { Keypad, ThousandsKey } from './keypad'
@@ -66,6 +67,7 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () =>
   const [saved, setSaved] = useState(false)
   const [fecha, setFecha] = useState(hoyEnZona)
   const [merchant, setMerchant] = useState<string | undefined>()
+  const [factura, setFactura] = useState(false)
   /*
    * Quién puso lo que hay en el formulario.
    *
@@ -108,7 +110,7 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () =>
     const t = setTimeout(() => {
       setRaw(''); setNote(''); setSaved(false); setMode('expense'); setPocketId(undefined)
       setFecha(hoyEnZona())
-      setMerchant(undefined); setOrigen('manual')
+      setMerchant(undefined); setOrigen('manual'); setFactura(false)
     }, 350)
     return () => clearTimeout(t)
   }, [open])
@@ -184,6 +186,7 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () =>
       merchant,
       source: origen,
       occurredAt: instanteEnDia(fecha),
+      ...(mode === 'expense' && factura ? { facturaElectronica: true } : null),
     }).catch(() => {
       /* El movimiento ya está en el estado en memoria. La escritura remota no
          se reintenta todavía — ver "cola de escrituras" en el README. */
@@ -371,6 +374,10 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () =>
             className="w-[26px] bg-transparent text-[15px] text-label-tertiary focus:outline-none"
           />
         </label>
+
+        {mode === 'expense' && (
+          <Casilla etiqueta="Factura electrónica" activo={factura} onChange={setFactura} className="mb-3" />
+        )}
 
         <input
           value={note}

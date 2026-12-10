@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { PiggyBank, Trash2 } from 'lucide-react'
+import { PiggyBank, Repeat, Trash2 } from 'lucide-react'
 import { Sheet } from '@/components/ui/sheet'
 import { MoneyInput } from '@/components/ui/money-input'
+import { Interruptor } from '@/components/ui/interruptor'
 import { CategoryIcon } from '@/components/ui/category-icon'
 import { categoryById } from '@/lib/categories'
 import { formatMoney, parseKeypad } from '@/lib/format'
@@ -28,9 +29,10 @@ export function BudgetSheet({
   /** Salta a apartar dinero. Sin esto habría que cerrar e ir a buscarlo. */
   onApartar?: (categoryId: string) => void
 }) {
-  const { setBudget, removeBudget } = useFinance()
+  const { setBudget, removeBudget, setRollover, budgets } = useFinance()
   const [mes, setMes] = useState('')
   const [dia, setDia] = useState('')
+  const [arrastrar, setArrastrar] = useState(false)
 
   // Al abrir con otro presupuesto hay que recargar los campos: la hoja se
   // reutiliza y si no, se editaría el nuevo con las cifras del anterior.
@@ -38,6 +40,8 @@ export function BudgetSheet({
     if (!bolsillo) return
     setMes(String(Math.round(bolsillo.amount)))
     setDia(bolsillo.dailyCap ? String(Math.round(bolsillo.dailyCap)) : '')
+    setArrastrar(Boolean(budgets.find((b) => b.categoryId === bolsillo.categoryId)?.rollover))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bolsillo])
 
   const cat = bolsillo ? categoryById(bolsillo.categoryId) : null
@@ -87,7 +91,21 @@ export function BudgetSheet({
         <label className="mb-2 block px-1 text-[12px] font-medium uppercase tracking-wider text-label-tertiary">
           Tope diario (opcional)
         </label>
-        <MoneyInput value={dia} onChange={setDia} placeholder="Sin tope" className="mb-5" />
+        <MoneyInput value={dia} onChange={setDia} placeholder="Sin tope" className="mb-3" />
+
+        <Interruptor
+          etiqueta="Pasar sobrante al mes siguiente"
+          activo={arrastrar}
+          onChange={setArrastrar}
+          icono={<Repeat size={16} className="shrink-0 text-label-tertiary" />}
+          className="mb-2"
+        />
+        {bolsillo && bolsillo.arrastre !== 0 && (
+          <p className={cn('tnum mb-3 px-1 text-[12px]', bolsillo.arrastre > 0 ? 'text-accent-green' : 'text-accent-red')}>
+            {bolsillo.arrastre > 0 ? '+' : '−'}{formatMoney(Math.abs(bolsillo.arrastre))} del mes anterior
+          </p>
+        )}
+        <div className="mb-3" />
 
         <button
           onClick={() => {
@@ -96,6 +114,9 @@ export function BudgetSheet({
             // `null` y no `undefined`: uno borra el tope diario y el otro
             // significaría «déjalo como estaba», que aquí sería un error.
             setBudget(bolsillo.categoryId, importe, parseKeypad(dia) > 0 ? parseKeypad(dia) : null)
+            if (arrastrar !== Boolean(budgets.find((b) => b.categoryId === bolsillo.categoryId)?.rollover)) {
+              setRollover(bolsillo.categoryId, arrastrar)
+            }
             onClose()
           }}
           disabled={importe <= 0}

@@ -68,7 +68,7 @@ export function BudgetRings() {
   if (!bolsillos.length) return null
 
   const rows = bolsillos
-    .map((b) => ({ ...b, progress: b.amount > 0 ? b.gastado / b.amount : 0 }))
+    .map((b) => ({ ...b, progress: b.tope > 0 ? b.gastado / b.tope : b.gastado > 0 ? 2 : 0 }))
     .sort((a, b) => b.progress - a.progress)
 
   return (
@@ -80,7 +80,7 @@ export function BudgetRings() {
           const over = row.progress > 1
           // Rojo al pasarse: el color comunica el estado antes que el número.
           const color = over ? '#FF453A' : cat.color
-          const fondeado = row.amount > 0 ? row.asignado / row.amount : 0
+          const fondeado = row.tope > 0 ? row.asignado / row.tope : 0
 
           return (
             // Un botón, no un div: el presupuesto se abre desde aquí en las
@@ -110,7 +110,7 @@ export function BudgetRings() {
                   <>
                     <div className="tnum mt-1 text-[11px] leading-tight">
                       <span className="font-semibold text-label">{formatCompact(row.asignado)}</span>
-                      <span className="text-label-tertiary"> / {formatCompact(row.amount)}</span>
+                      <span className="text-label-tertiary"> / {formatCompact(row.tope)}</span>
                     </div>
                     <div className="text-[10px] uppercase tracking-wider text-label-tertiary">apartado</div>
                     <div
@@ -124,7 +124,7 @@ export function BudgetRings() {
                   <>
                     <div className="tnum mt-1 text-[11px] leading-tight">
                       <span className="font-semibold text-label">{formatCompact(row.gastado)}</span>
-                      <span className="text-label-tertiary"> / {formatCompact(row.amount)}</span>
+                      <span className="text-label-tertiary"> / {formatCompact(row.tope)}</span>
                     </div>
                     <div className="text-[10px] uppercase tracking-wider text-label-tertiary">gastado</div>
                     <div
