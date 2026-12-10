@@ -156,11 +156,6 @@ export default function SubscriptionsPage() {
                   ? 'Un cobro anotado, sin confirmar'
                   : `${pendientes.length} cobros anotados, sin confirmar`}
               </p>
-              <p className="mb-3 text-[12px] leading-relaxed text-label-secondary">
-                Ya salieron de su cuenta, porque el cobro pasa igual lo apunte
-                alguien o no. Confirma el que de verdad te cobraron; si alguno no
-                llegó, bórralo y el saldo vuelve.
-              </p>
               <ul className="space-y-2">
                 {pendientes.map(({ tx, sub }) => {
                   const cuenta = accounts.find((a) => a.id === tx.accountId)
@@ -275,9 +270,7 @@ function VacioTotal({ onNueva }: { onNueva: () => void }) {
       <CreditCard size={22} className="mx-auto mb-2 text-label-tertiary" />
       <p className="text-[15px] font-medium text-label">Nada se te cobra solo todavía</p>
       <p className="mx-auto mt-1 max-w-sm text-[13px] leading-relaxed text-label-secondary">
-        Anota lo que se renueva sin que nadie decida nada —la música, la nube,
-        el gimnasio— y la app te dice cuándo cobran y, sobre todo, cuánto suma
-        todo eso al año. Esa cifra es la que sorprende.
+        Música, nube, gimnasio…
       </p>
       <button
         onClick={onNueva}

@@ -6,7 +6,7 @@ import { Sheet } from '@/components/ui/sheet'
 import { MoneyInput } from '@/components/ui/money-input'
 import { CategoryIcon } from '@/components/ui/category-icon'
 import { categoriasPara } from '@/lib/categories'
-import { formatMoney, parseKeypad } from '@/lib/format'
+import { parseKeypad } from '@/lib/format'
 import { useFinance } from '@/lib/store'
 import { cn, haptic } from '@/lib/utils'
 import type { Category } from '@/lib/types'
@@ -118,12 +118,7 @@ export function NewBudgetSheet({ open, onClose }: { open: boolean; onClose: () =
             <label className="mb-2 block px-1 text-[12px] font-medium uppercase tracking-wider text-label-tertiary">
               Tope diario (opcional)
             </label>
-            <MoneyInput value={dia} onChange={setDia} placeholder="Sin tope" className="mb-2" />
-            <p className="mb-5 px-1 text-[12px] leading-relaxed text-label-tertiary">
-              {parseKeypad(dia) > 0
-                ? `Avisa al pasar de ${formatMoney(parseKeypad(dia))} en un solo día.`
-                : 'Puedes ponerlo después. Sin él solo se vigila el total del mes.'}
-            </p>
+            <MoneyInput value={dia} onChange={setDia} placeholder="Sin tope" className="mb-5" />
 
             <button
               onClick={() => {

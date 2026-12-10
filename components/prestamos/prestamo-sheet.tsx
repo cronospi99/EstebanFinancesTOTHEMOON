@@ -161,8 +161,7 @@ export function PrestamoSheet({
             <span className="font-semibold text-label">{formatDia(plan[0].vence)}</span>
             {plan.length > 1 && <>{' '}y la última el <span className="font-semibold text-label">{formatDia(plan[plan.length - 1].vence)}</span></>}.
             <span className="mt-1 block text-[12px] text-label-tertiary">
-              Ganas {formatMoney(totalPlan - importe)}: el {formatKeypad(tasa) || '0'} % de lo prestado por cada mes,
-              aunque vaya abonando capital. Pagar antes no descuenta intereses.
+              Ganas {formatMoney(totalPlan - importe)}.
             </span>
           </div>
         )}

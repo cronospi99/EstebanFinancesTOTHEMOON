@@ -165,12 +165,6 @@ export function DatosCard() {
         </div>
       )}
 
-      <p className="mt-2 px-1 text-[11.5px] leading-relaxed text-label-tertiary">
-        Los CSV usan punto y coma y llevan marca de codificación, que es lo que hace
-        que Excel en español los abra con las columnas en su sitio y sin acentos
-        rotos. El respaldo en JSON es el único que lo lleva todo.
-      </p>
-
       <ImportarSheet open={importando} onClose={() => setImportando(false)} />
     </>
   )

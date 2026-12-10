@@ -35,8 +35,7 @@ export function ReglaCard() {
         <CardHeader title="Necesidades, deseos y ahorro" />
         <Card className="p-5 text-center">
           <p className="text-[14px] leading-relaxed text-label-secondary">
-            La regla reparte lo que entra, así que hace falta al menos un ingreso
-            registrado en los últimos 30 días para calcularla.
+            Necesita al menos un ingreso en los últimos 30 días.
           </p>
         </Card>
       </section>
@@ -179,9 +178,7 @@ export function ReglaCard() {
 
         {reparto.sinClasificar > 0 && (
           <p className="mt-2 border-t border-hairline pt-2.5 text-[12px] leading-snug text-label-tertiary">
-            {formatMoney(Math.round(reparto.sinClasificar))} en retiros de cajero quedan fuera del
-            reparto: sacar plata no es gastarla, y contarla duplicaría lo que luego se pague en
-            efectivo.
+            {formatMoney(Math.round(reparto.sinClasificar))} en retiros de cajero quedan fuera del reparto.
           </p>
         )}
       </Card>
@@ -213,11 +210,6 @@ function AjusteDeGrupos({ grupos }: { grupos: Record<string, Grupo> }) {
 
   return (
     <Card className="mt-2 p-4">
-      <p className="mb-3 text-[12.5px] leading-snug text-label-secondary">
-        Toca una categoría para moverla de grupo. Se guarda en este dispositivo y
-        solo cambia cómo se agrupa: ninguna cifra de dinero se toca. Los cambios
-        se ven al volver a entrar.
-      </p>
       <div className="space-y-3">
         {GRUPOS.map((g) => (
           <div key={g.id}>

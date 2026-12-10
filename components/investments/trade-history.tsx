@@ -33,9 +33,7 @@ export function TradeHistory() {
       <Card className="p-8 text-center">
         <p className="text-[15px] font-medium text-label">Sin operaciones registradas</p>
         <p className="mx-auto mt-1 max-w-[280px] text-[13px] leading-relaxed text-label-secondary">
-          Cada compra o venta que registres queda aquí, con su fecha y su precio.
-          Las posiciones que ya tenías se incorporan al historial la primera vez
-          que registres algo sobre ellas.
+          Tus compras y ventas aparecerán aquí.
         </p>
       </Card>
     )

@@ -44,9 +44,7 @@ export function IngresosCard() {
           <TrendingUp size={22} className="mx-auto mb-2 text-label-tertiary" />
           <p className="text-[15px] font-medium text-label">Aún no hay ingresos registrados</p>
           <p className="mx-auto mt-1 max-w-[290px] text-[13px] leading-relaxed text-label-secondary">
-            Se miran los {d.meses} meses completos anteriores a este. En cuanto haya
-            movimientos de ingreso, aquí se separa lo que puedes dar por hecho de lo
-            que fue suerte.
+            Aparecerán cuando registres ingresos.
           </p>
         </Card>
       </section>
@@ -75,15 +73,6 @@ export function IngresosCard() {
               : <>Es el {d.estabilidad.toFixed(0)} % de los {formatMoney(d.totalMensual)} que
                  entran al mes de media. El resto va y viene.</>}
         </p>
-
-        {!d.suficiente && (
-          <p className="mt-2 rounded-xl border border-hairline bg-fill-1 p-2.5 text-[12px] leading-relaxed text-label-secondary">
-            Solo se miran los {d.meses} meses completos anteriores a este, y en {d.mesesConIngreso} de
-            ellos hubo movimientos de ingreso. Lo de este mes no cuenta todavía: a mitad de
-            mes falta media nómina y hundiría todas las medias. Mientras tanto, esto no
-            afecta a tu puntaje de salud.
-          </p>
-        )}
 
         {/* La proporción, en una barra. Tres tramos y no un gráfico: son tres
             cifras y lo que importa es cuál pesa más, no su forma exacta. */}
@@ -147,9 +136,8 @@ export function IngresosCard() {
                     <p className="text-[12px] leading-relaxed text-label-secondary">{o.descripcion}</p>
                     {o.id === 'variable' && parte.total > 0 && (
                       <p className="text-[12px] leading-relaxed text-label-secondary">
-                        Se proyecta {formatMoney(d.variableEstimado)} al mes: la mediana de
-                        los {d.meses} meses, no la media. Entró en {parte.mesesConAlgo} de
-                        los {d.meses}.
+                        Se proyecta {formatMoney(d.variableEstimado)} al mes. Entró en{' '}
+                        {parte.mesesConAlgo} de los {d.meses} meses.
                       </p>
                     )}
                     {parte.detalle.map((x) => {
@@ -173,8 +161,7 @@ export function IngresosCard() {
 
         {d.sinClasificar > 0 && (
           <p className="mt-2 border-t border-hairline pt-2.5 text-[11.5px] leading-relaxed text-label-tertiary">
-            Fuera del reparto: {formatMoney(d.sinClasificar)} de préstamos recibidos o
-            devueltos y retiros de ahorro. Entran en la cuenta, pero no son dinero nuevo.
+            Fuera del reparto: {formatMoney(d.sinClasificar)} de préstamos y retiros de ahorro.
           </p>
         )}
       </Card>
@@ -223,11 +210,6 @@ function AjusteOrigen() {
 
       {abierto && (
         <Card className="mt-1 p-4">
-          <p className="mb-3 text-[12.5px] leading-relaxed text-label-secondary">
-            Lo de abajo es un punto de partida, no una ley. Si llevas cuatro años
-            facturándole al mismo cliente, ese freelance es un fijo; si tu «salario» es
-            comisiones, no lo es. Lo que cambies aquí cambia lo que se proyecta.
-          </p>
           <div className="space-y-3">
             {ORIGENES.map((o) => (
               <div key={o.id}>

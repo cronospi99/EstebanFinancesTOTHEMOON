@@ -49,7 +49,7 @@ export function AvisosCard() {
           <p className="mt-0.5 text-[12.5px] leading-snug text-label-secondary">
             {estado === 'comprobando' && 'Comprobando…'}
             {estado === 'encendido' && 'Llegan aunque la app esté cerrada.'}
-            {estado === 'apagado' && 'Te avisamos antes de un cobro, un corte o un vencimiento.'}
+            {estado === 'apagado' && 'Apagados.'}
             {estado === 'bloqueado' && 'El navegador tiene los avisos bloqueados para este sitio. Se cambia en sus ajustes.'}
             {estado === 'sin-instalar' && 'En iPhone hay que instalar la app en la pantalla de inicio: compartir → «Añadir a inicio». Después vuelve aquí.'}
             {estado === 'no-soportado' && 'Este navegador no admite avisos del sistema.'}
@@ -94,10 +94,6 @@ export function AvisosCard() {
             </button>
           ))}
         </div>
-        <p className="mt-2 text-[12px] leading-snug text-label-tertiary">
-          Un día antes es lo que deja hacer algo: mover plata de otra cuenta, cancelar
-          una prueba, o aprovechar que la tarjeta acaba de cortar.
-        </p>
       </div>
 
       {/* ---- Qué avisar ---- */}
@@ -133,12 +129,6 @@ export function AvisosCard() {
           className="w-full rounded-xl border border-hairline bg-fill-2 px-4 py-2.5 text-[15px]
                      text-label placeholder:text-label-tertiary focus:border-accent-blue/50 focus:outline-none"
         />
-        <p className="mt-1.5 text-[12px] leading-snug text-label-tertiary">
-          Un correo llega siempre, también sin la app instalada. Con un número en
-          formato internacional se manda SMS, pero solo de lo urgente —un pago que
-          vence hoy—, porque cada mensaje cuesta. Los dos canales necesitan estar
-          configurados en el servidor.
-        </p>
       </div>
 
       {/* ---- Prueba y vista previa ---- */}

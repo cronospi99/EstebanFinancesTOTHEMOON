@@ -273,13 +273,9 @@ export function SubscriptionSheet({
         </label>
         <input
           type="date" value={anchorAt} onChange={(e) => setAnchorAt(e.target.value)}
-          className="mb-1 w-full rounded-xl border border-hairline bg-fill-2 px-4 py-3 text-[15px]
+          className="mb-4 w-full rounded-xl border border-hairline bg-fill-2 px-4 py-3 text-[15px]
                      text-label focus:border-accent-blue/50 focus:outline-none"
         />
-        <p className="mb-4 px-1 text-[12px] text-label-tertiary">
-          Con esta fecha y el ciclo se calculan todas las siguientes, así que no
-          hay que volver a tocarla nunca.
-        </p>
 
         {/* ---- Medio de pago ------------------------------------------------ */}
         <label className="mb-2 block px-1 text-[12px] font-medium uppercase tracking-wider text-label-tertiary">
@@ -300,19 +296,15 @@ export function SubscriptionSheet({
             </button>
           ))}
         </ScrollStrip>
-        <p className="mb-4 px-1 text-[12px] leading-relaxed text-label-tertiary">
-          {cuenta
-            ? 'El día que toque, el cobro se anota solo en esta cuenta y solo tendrás que confirmarlo.'
-            : 'Sin cuenta la suscripción cuenta igual en los totales, pero el cobro no se anota solo: no hay de dónde sacarlo.'}
-          {/* Se dice antes de guardar: ver el cobro en otra moneda en la lista
-              sin haberlo esperado parece un error. */}
-          {cuenta && cuenta.currency !== currency && (
-            <>
-              {' '}Como {cuenta.name} va en {cuenta.currency === 'USD' ? 'dólares' : 'pesos'}, se anota
-              convertido con la tasa del día, igual que hace el banco.
-            </>
-          )}
-        </p>
+        {/* Se dice antes de guardar: ver el cobro en otra moneda en la lista
+            sin haberlo esperado parece un error. */}
+        {cuenta && cuenta.currency !== currency ? (
+          <p className="mb-4 px-1 text-[12px] leading-relaxed text-label-tertiary">
+            Se anota en {cuenta.currency === 'USD' ? 'dólares' : 'pesos'} con la tasa del día.
+          </p>
+        ) : (
+          <div className="mb-4" />
+        )}
 
         {/* ---- Prueba gratis ------------------------------------------------ */}
         <Interruptor
@@ -332,10 +324,6 @@ export function SubscriptionSheet({
               className="mb-1 mt-3 w-full rounded-xl border border-hairline bg-fill-2 px-4 py-3 text-[15px]
                          text-label focus:border-accent-blue/50 focus:outline-none"
             />
-            <p className="px-1 text-[12px] text-label-tertiary">
-              Hasta esa fecha no suma al gasto, pero sí a «podrías ahorrar»: es
-              lo que te quitas de encima si la cancelas a tiempo.
-            </p>
           </>
         )}
 

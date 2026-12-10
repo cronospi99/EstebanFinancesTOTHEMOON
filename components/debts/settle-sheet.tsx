@@ -8,7 +8,7 @@ import { InstitutionBadge } from '@/components/ui/institution-badge'
 import { CategoryIcon } from '@/components/ui/category-icon'
 import { ScrollStrip } from '@/components/ui/scroll-strip'
 import { categoryById } from '@/lib/categories'
-import { movimientoDeAbono, redondeaMoneda } from '@/lib/deudas'
+import { redondeaMoneda } from '@/lib/deudas'
 import { formatDate, formatMoney, parseKeypad } from '@/lib/format'
 import { accountTotal, useFinance } from '@/lib/store'
 import { cn, haptic } from '@/lib/utils'
@@ -74,9 +74,6 @@ export function SettleSheet({
   const deuda = item?.deuda
   const moneda = deuda?.currency ?? 'COP'
   const prestado = deuda?.direction === 'lent'
-  // Qué movimiento va a quedar registrado, para poder anunciarlo antes de
-  // pulsar en vez de después.
-  const efecto = movimientoDeAbono(deuda?.direction ?? 'owe', signo)
 
   useEffect(() => {
     if (!open) return
@@ -210,24 +207,12 @@ export function SettleSheet({
                 </button>
               ))}
             </ScrollStrip>
-            <p className="mb-4 px-1 text-[12px] leading-relaxed text-label-tertiary">
-              {cuenta?.type === 'credit' && !efecto.entra
-                ? 'Con tarjeta la deuda de la tarjeta sube por el mismo importe: no dejas de deber, cambias de acreedor.'
-                : efecto.entra
-                  ? 'Se registra como ingreso para que el saldo de la cuenta lo acuse: es plata que vuelve, no un ingreso nuevo.'
-                  : 'Se registra el movimiento para que el saldo de la cuenta lo acuse.'}
-            </p>
           </>
         )}
 
         {/* ---- Cruzar un movimiento que ya existe --------------------------- */}
         {forma === 'cruce' && (
           <>
-            <p className="mb-2 px-1 text-[12px] leading-relaxed text-label-tertiary">
-              Un gasto que ya registraste y que en realidad era suyo. No se crea
-              nada nuevo: crear otro movimiento lo cobraría dos veces.
-              {prestado && ' Si lo pagaste tú por él, sube lo que te debe: elige «Le prestaste más».'}
-            </p>
             {!cruzables.length ? (
               <p className="mb-4 px-1 text-[13px] text-label-secondary">
                 No hay gastos sin cruzar todavía.
@@ -275,12 +260,6 @@ export function SettleSheet({
         )}
 
         {/* ---- Ajuste ------------------------------------------------------- */}
-        {forma === 'ajuste' && (
-          <p className="mb-4 px-1 text-[12px] leading-relaxed text-label-tertiary">
-            No mueve un peso en ninguna cuenta. Para un perdón, un descuento o un
-            redondeo al cuadrar cuentas.
-          </p>
-        )}
 
         <label className="mb-2 block px-1 text-[12px] font-medium uppercase tracking-wider text-label-tertiary">
           Cuánto

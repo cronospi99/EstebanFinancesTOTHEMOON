@@ -3,8 +3,7 @@
 import { AlertTriangle, CalendarDays, Clock, Coffee, Moon, Sun } from 'lucide-react'
 import { formatKeypad, formatMoney, parseKeypad } from '@/lib/format'
 import {
-  RECARGO_NOCTURNO, SMMLV, TOPE_EXTRAS_SEMANA, franjaNocturna, horasDelMes,
-  horasEfectivasDe, jornadaSemanal, recargoDominical, resumirNomina, type Turno,
+  SMMLV, TOPE_EXTRAS_SEMANA, horasEfectivasDe, resumirNomina, type Turno,
 } from '@/lib/nomina'
 import { hoyEnZona } from '@/lib/zona'
 import { cn, haptic } from '@/lib/utils'
@@ -75,8 +74,6 @@ export function NominaForm({
     trabajaFestivos: datos.trabajaFestivos,
     pagaExtras: datos.pagaExtras,
   }, hoy) : null
-
-  const franja = franjaNocturna(hoy)
 
   const ponerTurno = (dia: number, campo: 'desde' | 'hasta' | 'descanso', valor: number) => {
     const otros = turnos.filter((t) => t.dia !== dia)
@@ -214,15 +211,6 @@ export function NominaForm({
           </div>
         )}
 
-        <p className="mt-1.5 text-[11.5px] leading-relaxed text-label-tertiary">
-          Si la hora de salida es menor que la de entrada, el turno cruza la medianoche.
-          La noche va de las {franja.inicio}:00 a las {franja.fin}:00 y paga un{' '}
-          {Math.round(RECARGO_NOCTURNO * 100)} % más; el domingo y los festivos, un{' '}
-          {Math.round(recargoDominical(hoy) * 100)} %. La jornada legal son{' '}
-          {jornadaSemanal(hoy)} horas semanales. El descanso no cuenta como trabajo
-          (art. 167 del CST): un turno de 8 a 5 con una hora de almuerzo son ocho
-          horas, no nueve.
-        </p>
       </div>
 
       {/* ---- Lo que sale de todo eso ------------------------------------ */}
@@ -238,10 +226,7 @@ export function NominaForm({
               )}
             </>
           ) : (
-            <p className="py-1 text-[12px] text-label-tertiary">
-              Sin descuentos de nómina: en prestación de servicios los aportes van por tu
-              cuenta y con otras reglas.
-            </p>
+            <p className="py-1 text-[12px] text-label-tertiary">Sin descuentos de nómina.</p>
           )}
           {resumen.deducciones.auxilio > 0 && (
             <Linea etiqueta="Auxilio de transporte" valor={resumen.deducciones.auxilio} tenue />
@@ -321,11 +306,7 @@ export function NominaForm({
 
           {resumen.recargos && (
             <p className="mt-2 text-[11px] leading-relaxed text-label-tertiary">
-              La hora ordinaria te sale en {formatMoney(resumen.recargos.valorHora)}: es tu
-              sueldo entre {horasDelMes(hoy)} horas, el divisor legal de la jornada de{' '}
-              {resumen.recargos.jornadaLegal}. Los recargos son una estimación sobre un
-              horario que se repite igual cada semana, con los festivos repartidos entre
-              los doce meses; si un mes haces más turnos, entrará más.
+              Hora ordinaria: {formatMoney(resumen.recargos.valorHora)}.
             </p>
           )}
         </div>

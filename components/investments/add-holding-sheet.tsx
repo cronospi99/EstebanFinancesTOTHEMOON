@@ -373,9 +373,8 @@ export function AddHoldingSheet({
               <span className="text-[13px] text-label-tertiary">unid.</span>
             </div>
             <p className="mb-5 px-1 text-[12px] text-label-tertiary">
-              Admite fracciones: 0,0852 BTC o 12,4 participaciones.
               {cantidad > 0 && precioNum > 0 && (
-                <span className="ml-1 text-label-secondary">
+                <span className="text-label-secondary">
                   ≈ {formatMoney(cantidad * precioNum, currency)}
                 </span>
               )}

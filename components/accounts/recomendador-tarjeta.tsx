@@ -37,9 +37,7 @@ export function RecomendadorTarjeta({ monto = 0, compacto = false }: { monto?: n
         <Card className="flex gap-3 p-4">
           <div className="mt-0.5 shrink-0 text-label-tertiary"><CreditCard size={17} /></div>
           <p className="text-[13px] leading-snug text-label-secondary">
-            Ponle a tus tarjetas el día de corte y el día límite de pago —están en el
-            extracto— y aquí aparecerá con cuál conviene pagar cada día. La diferencia
-            entre acertar y no acertar llega a 45 días sin intereses.
+            Añade el día de corte y de pago a tus tarjetas.
           </p>
         </Card>
       </section>
@@ -110,11 +108,6 @@ export function RecomendadorTarjeta({ monto = 0, compacto = false }: { monto?: n
         })}
       </Card>
 
-      <p className="mt-2 px-1 text-[11.5px] leading-relaxed text-label-tertiary">
-        Los días son hasta la fecha límite del extracto donde caería la compra, y dan
-        por hecho que se paga el total ese día. Diferir a cuotas tiene una tasa
-        detrás: ahí ya no es dinero gratis.
-      </p>
     </section>
   )
 }

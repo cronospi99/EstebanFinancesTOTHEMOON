@@ -170,10 +170,7 @@ export function AddAccountSheet({ open, onClose }: { open: boolean; onClose: () 
           <div className="mb-5">
             <Label>Cupo total</Label>
             <MoneyField value={cupo} onChange={setCupo} prefix={currency === 'USD' ? 'US$' : '$'} />
-            <p className="mb-5 mt-1.5 px-1 text-[12px] text-label-tertiary">
-              El aprobado por el banco. Sirve para ver cuánto te queda disponible
-              y qué porcentaje llevas usado.
-            </p>
+            <div className="mb-5" />
 
             <Label>Cuotas pactadas</Label>
             <input
@@ -184,10 +181,7 @@ export function AddAccountSheet({ open, onClose }: { open: boolean; onClose: () 
               className="w-full rounded-xl border border-hairline bg-fill-2 px-4 py-3
                          text-[16px] text-label placeholder:text-label-tertiary focus:border-accent-blue/50 focus:outline-none"
             />
-            <p className="mb-5 mt-1.5 px-1 text-[12px] text-label-tertiary">
-              En cuántas cuotas está diferida la deuda. Se irá descontando a medida
-              que registres los pagos.
-            </p>
+            <div className="mb-5" />
 
             <Label>Ciclo de facturación</Label>
             <CicloEditor
@@ -220,10 +214,6 @@ export function AddAccountSheet({ open, onClose }: { open: boolean; onClose: () 
               />
               <span className="text-[18px] text-label-secondary">%</span>
             </div>
-            <p className="mt-1.5 px-1 text-[12px] text-label-tertiary">
-              Tasa efectiva anual que paga la cuenta. Sirve para proyectar cuánto
-              rinde al mes.
-            </p>
           </div>
         )}
 
