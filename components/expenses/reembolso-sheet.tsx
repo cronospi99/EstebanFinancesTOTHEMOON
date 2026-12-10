@@ -106,10 +106,7 @@ export function ReembolsoSheet({
   return (
     <Sheet open={Boolean(abierto)} onClose={onClose}>
       <div className="px-5 pb-8 pt-1">
-        <h2 className="mb-1 text-center text-[17px] font-semibold">Me devolvieron una parte</h2>
-        <p className="mb-5 text-center text-[13px] text-label-secondary">
-          Vuelve a tu cuenta y descuenta el gasto. No cuenta como ingreso.
-        </p>
+        <h2 className="mb-5 text-center text-[17px] font-semibold">Me devolvieron una parte</h2>
 
         {/* El gasto que se está devolviendo */}
         <div className="mb-5 flex items-center gap-3 rounded-2xl border border-hairline bg-fill-1 p-3">

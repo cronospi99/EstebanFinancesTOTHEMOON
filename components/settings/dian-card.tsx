@@ -211,13 +211,6 @@ export function DianCard() {
         <Download size={14} /> Descargar el desglose
       </button>
 
-      <p className="mt-3 text-[11.5px] leading-relaxed text-label-tertiary">
-        Estas cifras salen de lo que está registrado aquí. La DIAN cruza lo que
-        reportan bancos, empleadores y comercios, así que lo que no se anotó en la app
-        no aparece en esta cuenta. Sirve para saber si andas cerca de un tope y para
-        llegar con el desglose hecho, no para sustituir tus certificados ni el
-        cálculo del impuesto, que depende de datos que la app no conoce.
-      </p>
     </Card>
   )
 }

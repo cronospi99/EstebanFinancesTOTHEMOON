@@ -37,7 +37,7 @@ export function IndicadoresCard() {
     <section>
       <CardHeader title="Salud financiera" />
       <Card className="p-4">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center justify-center">
           <div className="relative h-[110px] w-[124px] shrink-0">
             <svg viewBox="0 0 124 124" className="h-full w-full -rotate-[210deg]">
               <circle
@@ -62,12 +62,6 @@ export function IndicadoresCard() {
               <span className="mt-0.5 text-[12px] capitalize text-label-secondary">{salud.nivel}</span>
             </div>
           </div>
-
-          <p className="min-w-0 text-[13px] leading-snug text-label-secondary">
-            Se calcula con cinco cosas: cuánto colchón tienes, cuánto apartas, cuánto
-            del sueldo se va en cuotas, cuánto pesa lo prescindible y cuánto lo
-            recurrente. El colchón y el ahorro pesan más que el resto.
-          </p>
         </div>
 
         <div className="mt-4 space-y-3 border-t border-hairline pt-3">

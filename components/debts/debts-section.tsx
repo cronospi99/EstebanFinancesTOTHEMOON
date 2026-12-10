@@ -95,8 +95,7 @@ export function DebtsSection() {
           <HandCoins size={22} className="mx-auto mb-2 text-label-tertiary" />
           <p className="text-[15px] font-medium text-label">No hay cuentas pendientes con nadie</p>
           <p className="mt-1 text-[13px] leading-relaxed text-label-secondary">
-            Si alguien te prestó —o si prestaste tú— anótalo aquí: cuánto fue,
-            qué se lleva pagado y, si lo pactaron, qué interés corre.
+            Anota lo que prestaste o te prestaron.
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-center">
             <button

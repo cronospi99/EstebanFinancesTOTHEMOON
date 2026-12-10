@@ -62,10 +62,7 @@ export default function SaludPage() {
 
   return (
     <div className="space-y-6 px-5 pb-4">
-      <PageHeader
-        title="Salud"
-        subtitle="Si llegas a fin de mes, en qué se te va y qué conviene hacer hoy"
-      />
+      <PageHeader title="Salud" />
 
       {/*
         En escritorio pasa a dos columnas, igual que el resumen. La liquidez

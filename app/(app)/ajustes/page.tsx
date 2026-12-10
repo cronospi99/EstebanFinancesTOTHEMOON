@@ -68,10 +68,6 @@ export default function SettingsPage() {
             className="w-full rounded-xl border border-hairline bg-fill-2 px-4 py-3 text-[16px]
                        text-label placeholder:text-label-tertiary focus:border-accent-blue/50 focus:outline-none"
           />
-          <p className="mt-1.5 px-1 text-[12px] text-label-tertiary">
-            Se usa en el saludo. Con sesión iniciada se guarda en tu cuenta, así
-            que te reconoce también en otro dispositivo.
-          </p>
         </Card>
       </section>
 
@@ -130,9 +126,6 @@ export default function SettingsPage() {
                   <X size={18} />
                 </button>
               </div>
-              <p className="px-1 text-[12px] text-label-tertiary">
-                Una tasa fijada a mano manda sobre la que se consulta en línea.
-              </p>
             </>
           ) : (
             <>
@@ -223,10 +216,6 @@ export default function SettingsPage() {
               </li>
               <li>3. Vuelve a desplegar: las variables solo entran en el despliegue siguiente</li>
             </ol>
-            <p className="mt-2 text-[12px] leading-relaxed text-label-tertiary">
-              Es la que pone los precios de acciones y ETF. Su plan gratuito da
-              sesenta llamadas por minuto, de sobra para toda la cartera.
-            </p>
           </Card>
         )}
 
@@ -352,11 +341,6 @@ export default function SettingsPage() {
           Restablecer datos de demostración
         </button>
       )}
-
-      <p className="px-1 text-center text-[12px] leading-relaxed text-label-tertiary">
-        Los precios de mercado se consultan desde el servidor, probando varias
-        fuentes en cadena. Ninguna llave de API se expone en el navegador.
-      </p>
 
       <VersionDesplegada />
     </div>

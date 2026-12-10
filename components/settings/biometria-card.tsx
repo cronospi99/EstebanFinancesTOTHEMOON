@@ -127,22 +127,9 @@ export function BiometriaCard() {
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[12px] leading-snug text-label-tertiary">
-            Cuánto tiempo puede estar la app en segundo plano antes de volver a
-            pedirla. «Siempre» la pide cada vez que vuelves, aunque sea de mirar una
-            notificación.
-          </p>
         </div>
       )}
 
-      <p className="mt-3 border-t border-hairline pt-3 text-[11.5px] leading-relaxed text-label-tertiary">
-        Es un cerrojo de esta app en este dispositivo, no un segundo factor de tu
-        cuenta: protege de quien coja tu teléfono desbloqueado, no de quien controle
-        el dispositivo. Tus datos los sigue guardando tu sesión, que es lo que el
-        servidor comprueba de verdad. No se guarda ninguna huella ni ninguna imagen:
-        la clave vive en el chip seguro del teléfono y de aquí solo sale un
-        identificador público.
-      </p>
     </Card>
   )
 }

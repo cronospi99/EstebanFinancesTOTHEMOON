@@ -56,7 +56,7 @@ export default function AccountsPage() {
 
   return (
     <div className="space-y-5 px-5">
-      <PageHeader title="Cuentas" subtitle="Dónde está tu dinero" />
+      <PageHeader title="Cuentas" />
 
       {/* Cortes y vencimientos, arriba del todo: es lo único de esta pantalla
           que tiene fecha límite. Solo sale cuando hay algo que hacer. */}

@@ -86,13 +86,13 @@ export default function PrestamosPage() {
   const total = (f: (x: Fila) => number) => visibles.reduce((s, x) => s + f(x), 0)
 
   if (disponibilidad === 'cargando') {
-    return <div className="px-5"><PageHeader title="Préstamos" subtitle="Tu cartera de clientes" /></div>
+    return <div className="px-5"><PageHeader title="Préstamos" /></div>
   }
 
   if (disponibilidad !== 'desbloqueado') {
     return (
       <div className="space-y-5 px-5">
-        <PageHeader title="Préstamos" subtitle="Una función que se desbloquea" />
+        <PageHeader title="Préstamos" />
         <DesbloqueoPrestamos />
       </div>
     )
@@ -123,7 +123,7 @@ export default function PrestamosPage() {
 
   return (
     <div className="space-y-5 px-5">
-      <PageHeader title="Préstamos" subtitle="Tu cartera de clientes" />
+      <PageHeader title="Préstamos" />
 
       {error && (
         <p className="rounded-2xl border border-accent-orange/30 bg-accent-orange/10 px-4 py-3 text-[13px] text-accent-orange">
@@ -265,18 +265,10 @@ export default function PrestamosPage() {
           <p className="mt-1 text-[13px] leading-relaxed text-label-secondary">
             {prestamos.length
               ? 'Cambia el filtro o la búsqueda para ver al resto.'
-              : 'Registra el primero con el nombre del cliente, cuánto le prestas, a qué interés mensual y si paga en cuotas.'}
+              : 'Registra el primero.'}
           </p>
         </Card>
       )}
-
-      <p className="px-1 pb-4 text-[12px] leading-relaxed text-label-tertiary">
-        Solo intereses: cada mes se cobra el interés sobre el capital que había al empezar el mes. Un
-        abono a capital baja el interés desde el mes siguiente; el que ya empezó se cobra entero. Los
-        pagos de intereses cubren primero lo más viejo. Cuotas fijas: el interés de cada mes va sobre
-        lo prestado y se suma por todos los meses pactados; abonar no lo baja, y los pagos cubren
-        primero la cuota más vieja.
-      </p>
 
       <PrestamoSheet open={nuevo} onClose={() => setNuevo(false)} />
       <DetallePrestamoSheet prestamo={abierto} onClose={() => setAbierto(null)} />

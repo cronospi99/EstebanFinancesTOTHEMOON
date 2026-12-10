@@ -105,13 +105,7 @@ export function CicloEditor({
             </strong>.
           </p>
         </div>
-      ) : (
-        <p className="mt-1.5 px-1 text-[12px] leading-snug text-label-tertiary">
-          Están las tres en el extracto, con estos mismos nombres. En la mayoría de las
-          tarjetas el período empieza justo después del corte y basta con escribir dos;
-          si el tuyo imprime un inicio que no cuadra con eso, cópialo tal cual.
-        </p>
-      )}
+      ) : null}
     </div>
   )
 }
@@ -235,10 +229,6 @@ export function CicloBloque({ account }: { account: Account }) {
         <div className="mt-0.5 shrink-0 text-label-tertiary"><CalendarClock size={17} /></div>
         <div className="min-w-0">
           <p className="text-[14px] font-medium text-label">Añade el corte y la fecha de pago</p>
-          <p className="mt-0.5 text-[12.5px] leading-snug text-label-secondary">
-            Con las dos fechas, la app avisa antes de que venza y sabe si esta tarjeta
-            es la que más días sin intereses te da hoy.
-          </p>
         </div>
       </button>
     )

@@ -14,7 +14,7 @@ import { SaludTeaser } from '@/components/dashboard/salud-teaser'
 export default function GoalsPage() {
   return (
     <div className="space-y-5 px-5">
-      <PageHeader title="Metas" subtitle="Presupuestos, topes y ahorro" />
+      <PageHeader title="Metas" />
 
       {/* La segunda puerta a Salud, la misma tarjeta que hay en el resumen.
           En el móvil la barra de abajo va llena y Salud no tiene pestaña
