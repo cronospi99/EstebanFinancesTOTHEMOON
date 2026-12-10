@@ -195,7 +195,7 @@ export function GoalsTab() {
           <div className="space-y-3">
             {bolsillos.map((b) => {
               const cat = categoryById(b.categoryId)
-              const pct = b.amount > 0 ? b.gastado / b.amount : 0
+              const pct = b.tope > 0 ? b.gastado / b.tope : b.gastado > 0 ? 2 : 0
               const pasado = pct > 1
               // Gastar más de lo apartado no se bloquea: el dinero salió de la
               // cuenta igual. Se marca, que es lo que hace falta saber.
@@ -211,7 +211,12 @@ export function GoalsTab() {
                       <p className="tnum text-[12px] text-label-tertiary">
                         {/* Con la palabra delante: «X de Y» a secas no dice si
                             X es lo gastado o lo que llevas guardado. */}
-                        Gastado {formatMoney(b.gastado)} de {formatMoney(b.amount)}
+                        Gastado {formatMoney(b.gastado)} de {formatMoney(b.tope)}
+                        {b.arrastre !== 0 && (
+                          <span className={b.arrastre > 0 ? 'text-accent-green' : 'text-accent-red'}>
+                            {' '}· {b.arrastre > 0 ? '+' : '−'}{formatMoney(Math.abs(b.arrastre))}
+                          </span>
+                        )}
                       </p>
                     </div>
                     <button

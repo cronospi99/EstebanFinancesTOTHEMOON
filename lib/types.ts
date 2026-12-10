@@ -209,6 +209,19 @@ export interface Transaction {
    * volver a importar el mismo archivo— cobre dos veces.
    */
   externalId?: string
+  /** Se generó factura electrónica de este gasto. */
+  facturaElectronica?: boolean
+  /**
+   * Reparto del gasto entre varias categorías. Suman `amount`; vacío o
+   * ausente = todo en `categoryId`. Solo cambia los informes: el saldo sale
+   * de `amount`, como siempre.
+   */
+  splits?: TxSplit[]
+}
+
+export interface TxSplit {
+  categoryId: string
+  amount: number
 }
 
 /**
@@ -231,6 +244,8 @@ export interface Budget {
    * al mes» dice cuánto cabe, «40.000 en un día» impide gastárselo el martes.
    */
   dailyCap?: number
+  /** Lo que sobró (o faltó) el mes anterior pasa a este. */
+  rollover?: boolean
 }
 
 /**
