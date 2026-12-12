@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { normalizeSupabaseUrl } from '@/lib/supabase/url'
 import { descripcionDe, leerTexto } from '@/lib/parseo'
+import { entradaDePost, entradaDeUrl, type Entrada } from '@/lib/entrada-atajo'
 
 /**
  * Registrar un gasto desde fuera de la app.
@@ -16,7 +17,7 @@ import { descripcionDe, leerTexto } from '@/lib/parseo'
  * Dos formas de llamarla, y por qué las dos
  * ---------------------------------------------------------------------------
  *   GET  /api/quick-add?token=…&amount=15000&category=food&account=Nequi
- *   POST /api/quick-add   { token, texto: "Bancolombia: compra por $47.900…" }
+ *   POST /api/quick-add?token=…   (cuerpo: el mensaje del banco, tal cual)
  *
  * El GET existe porque un atajo de iOS —o un widget, o un botón de Siri— manda
  * una URL y nada más. Es menos elegante que un POST y es lo que hace que esto
@@ -25,7 +26,10 @@ import { descripcionDe, leerTexto } from '@/lib/parseo'
  *
  * El POST es el que lleva texto crudo. Ahí no hay que decirle a la app cuánto
  * ni de qué: se le pasa el mensaje entero del banco y ella lo interpreta. Ver
- * `parseo.ts`.
+ * `parseo.ts`. Con el token en la dirección, configurar la automatización de
+ * iOS es pegar una URL, elegir POST y poner el mensaje como cuerpo, sin
+ * cabeceras. El cuerpo se acepta en cualquier forma razonable (texto, archivo,
+ * JSON, formulario): ver `entrada-atajo.ts`.
  *
  * ---------------------------------------------------------------------------
  * Cómo se autoriza
@@ -51,24 +55,6 @@ export const dynamic = 'force-dynamic'
 const URL_SUPABASE = normalizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL)
 const LLAVE_ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ''
 
-interface Entrada {
-  token?: string
-  /** Texto crudo del SMS, del correo o de la factura. */
-  texto?: string
-  amount?: number | string
-  type?: string
-  category?: string
-  description?: string
-  merchant?: string
-  currency?: string
-  /** Nombre de la cuenta o su id. */
-  account?: string
-  /** Día del movimiento, «2026-09-16». Por defecto, ahora. */
-  date?: string
-  /** Referencia del origen, para no anotar dos veces lo mismo. */
-  id?: string
-}
-
 /** Lo que se devuelve pase lo que pase: un atajo necesita saber qué decir. */
 const responder = (cuerpo: Record<string, unknown>, status = 200) =>
   NextResponse.json(cuerpo, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -80,7 +66,7 @@ function tokenDe(request: Request, entrada: Entrada): string | null {
   return entrada.token || enUrl || null
 }
 
-async function registrar(request: Request, entrada: Entrada) {
+async function registrar(request: Request, entrada: Entrada, metodo: 'GET' | 'POST') {
   if (!URL_SUPABASE || !LLAVE_ANON) {
     return responder({ ok: false, error: 'El servidor no tiene configurado Supabase.' }, 503)
   }
@@ -105,13 +91,13 @@ async function registrar(request: Request, entrada: Entrada) {
   )
 
   if (!Number.isFinite(monto) || monto <= 0) {
-    return responder({
-      ok: false,
-      error: lectura
-        ? 'No se encontró un monto en el texto.'
-        : 'Falta el monto.',
-      leido: lectura ?? undefined,
-    }, 400)
+    // El mensaje de error es lo que Atajos enseña, así que dice qué tocar.
+    const error = lectura
+      ? 'No se encontró un monto en el texto.'
+      : metodo === 'POST'
+        ? 'Llegó sin el mensaje. En Atajos, en «Solicitar cuerpo», elige «Archivo» y pon el mensaje.'
+        : 'Falta el monto. Si es para el SMS del banco, el método tiene que ser POST.'
+    return responder({ ok: false, error, leido: lectura ?? undefined }, 400)
   }
 
   const tipo = entrada.type === 'income' || entrada.type === 'ingreso'
@@ -176,42 +162,17 @@ const fechaValida = (d?: string) => {
 }
 
 export async function GET(request: Request) {
-  const p = new URL(request.url).searchParams
-  return registrar(request, {
-    token: p.get('token') ?? undefined,
-    texto: p.get('texto') ?? p.get('text') ?? undefined,
-    amount: p.get('amount') ?? p.get('monto') ?? undefined,
-    type: p.get('type') ?? p.get('tipo') ?? undefined,
-    category: p.get('category') ?? p.get('categoria') ?? undefined,
-    description: p.get('description') ?? p.get('nota') ?? undefined,
-    merchant: p.get('merchant') ?? p.get('comercio') ?? undefined,
-    currency: p.get('currency') ?? p.get('moneda') ?? undefined,
-    account: p.get('account') ?? p.get('cuenta') ?? undefined,
-    date: p.get('date') ?? p.get('fecha') ?? undefined,
-    id: p.get('id') ?? undefined,
-  })
+  return registrar(request, entradaDeUrl(request.url), 'GET')
 }
 
 export async function POST(request: Request) {
-  let entrada: Entrada = {}
-  const tipo = request.headers.get('content-type') ?? ''
-
+  let entrada: Entrada
   try {
-    if (tipo.includes('application/json')) {
-      entrada = await request.json()
-    } else if (tipo.includes('form')) {
-      entrada = Object.fromEntries((await request.formData()).entries()) as Entrada
-    } else {
-      // Texto plano: el cuerpo entero es el mensaje del banco. Es la forma más
-      // corta de configurar una automatización de iOS, que manda el contenido
-      // del SMS tal cual.
-      entrada = { texto: await request.text() }
-    }
+    entrada = await entradaDePost(request)
   } catch {
     return responder({ ok: false, error: 'No se pudo leer el cuerpo de la petición.' }, 400)
   }
-
-  return registrar(request, entrada)
+  return registrar(request, entrada, 'POST')
 }
 
 /**

@@ -57,7 +57,7 @@ export function AtajosCard() {
   const [cargando, setCargando] = useState(true)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [copiado, setCopiado] = useState<'token' | 'url' | null>(null)
+  const [copiado, setCopiado] = useState<'token' | 'url' | 'sms' | null>(null)
 
   const cargar = useCallback(async () => {
     const supabase = createClient()
@@ -109,7 +109,7 @@ export function AtajosCard() {
     void cargar()
   }
 
-  const copiar = async (texto: string, que: 'token' | 'url') => {
+  const copiar = async (texto: string, que: 'token' | 'url' | 'sms') => {
     try {
       await navigator.clipboard.writeText(texto)
       haptic([10, 24])
@@ -120,6 +120,14 @@ export function AtajosCard() {
 
   const origen = typeof window !== 'undefined' ? window.location.origin : 'https://tu-app.vercel.app'
   const ejemplo = `${origen}/api/quick-add?token=${reciente ?? 'TU_TOKEN'}&amount=15000&category=food`
+  /*
+   * La dirección que se pega tal cual en la automatización del SMS. Lleva el
+   * token adentro para que en Atajos no haya que poner ninguna cabecera: solo
+   * esta URL, el método POST y el mensaje como cuerpo. Solo existe mientras el
+   * token recién creado está en pantalla, porque después no se puede volver a
+   * leer (de la base sale el hash, no el token).
+   */
+  const direccionSms = `${origen}/api/quick-add?token=${reciente ?? 'TU_TOKEN'}`
 
   return (
     <Card className="p-4">
@@ -138,14 +146,25 @@ export function AtajosCard() {
           <p className="mb-2 text-[12.5px] font-semibold text-accent-green">
             Cópialo ahora: no se vuelve a mostrar.
           </p>
+          <button
+            onClick={() => copiar(direccionSms, 'sms')}
+            className="press mb-1 flex w-full items-center justify-center gap-2 rounded-xl bg-accent-green
+                       py-2.5 text-[14px] font-semibold text-black"
+          >
+            {copiado === 'sms' ? <Check size={15} strokeWidth={3} /> : <Copy size={15} />}
+            {copiado === 'sms' ? 'Dirección copiada' : 'Copiar dirección para SMS'}
+          </button>
+          <p className="mb-3 text-[11.5px] leading-snug text-label-tertiary">
+            Es lo único que pegas en Atajos. Los pasos están abajo, en «Cómo se conecta con Atajos».
+          </p>
           <div className="mb-2 flex items-center gap-2">
             <code className="min-w-0 flex-1 truncate rounded-lg bg-fill-2 px-2.5 py-2 font-mono text-[12px] text-label">
               {reciente}
             </code>
             <button
               onClick={() => copiar(reciente, 'token')}
-              aria-label="Copiar el token"
-              className="press flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-green text-black"
+              aria-label="Copiar solo el token"
+              className="press flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-hairline text-label-secondary"
             >
               {copiado === 'token' ? <Check size={15} strokeWidth={3} /> : <Copy size={15} />}
             </button>
@@ -154,8 +173,11 @@ export function AtajosCard() {
             onClick={() => copiar(ejemplo, 'url')}
             className="press w-full rounded-lg border border-hairline py-2 text-[12.5px] text-label-secondary"
           >
-            {copiado === 'url' ? 'URL copiada' : 'Copiar una URL de ejemplo'}
+            {copiado === 'url' ? 'URL copiada' : 'Copiar URL de gasto fijo'}
           </button>
+          <p className="mt-2 text-[11.5px] leading-snug text-label-tertiary">
+            Si pierdes la dirección, crea un token nuevo y borra este.
+          </p>
           <button
             onClick={() => setReciente(null)}
             className="press mt-1.5 w-full py-1 text-[12px] text-label-tertiary"
@@ -230,7 +252,25 @@ function ComoSeUsa({ origen }: { origen: string }) {
       {abierto && (
         <div className="mt-2 space-y-3 text-[12.5px] leading-relaxed text-label-secondary">
           <div>
-            <p className="mb-1 font-semibold text-label">Con la cifra ya sabida</p>
+            <p className="mb-1 font-semibold text-label">Desde el SMS del banco</p>
+            <p className="mb-1.5">
+              Primero toca «Crear un token» y luego «Copiar dirección para SMS». Después, en la app Atajos:
+            </p>
+            <ol className="list-decimal space-y-1 pl-5">
+              <li>Pestaña <b className="text-label">Automatización</b>, toca <b className="text-label">+</b> y elige <b className="text-label">Mensaje</b>.</li>
+              <li>En <b className="text-label">El mensaje contiene</b>, escribe una palabra que traigan los avisos de tu banco (por ejemplo, «compra»).</li>
+              <li>Marca <b className="text-label">Ejecutar inmediatamente</b> y toca <b className="text-label">Siguiente</b>.</li>
+              <li>Agrega la acción <b className="text-label">Obtener contenido de URL</b> y pega la dirección en el campo URL.</li>
+              <li>Toca la flecha para ver más: <b className="text-label">Método</b> POST, <b className="text-label">Solicitar cuerpo</b> Archivo.</li>
+              <li>En <b className="text-label">Archivo</b>, elige la variable del mensaje (<b className="text-label">Entrada del atajo</b>, o su <b className="text-label">Contenido</b> si te deja escoger).</li>
+            </ol>
+            <p className="mt-1.5">
+              Sin encabezados. La app lee el monto, el comercio y la categoría del propio mensaje.
+            </p>
+          </div>
+
+          <div>
+            <p className="mb-1 font-semibold text-label">Un botón de gasto fijo</p>
             <code className="block overflow-x-auto whitespace-pre rounded-lg bg-fill-2 p-2.5 font-mono text-[11px] text-label-secondary">
               {`${origen}/api/quick-add
   ?token=TU_TOKEN
@@ -239,24 +279,8 @@ function ComoSeUsa({ origen }: { origen: string }) {
   &account=Nequi`}
             </code>
             <p className="mt-1">
-              En Atajos: «Obtener contenido de URL». Sirve para un botón de gasto
-              fijo —el pasaje, el almuerzo— en la pantalla de inicio.
-            </p>
-          </div>
-
-          <div>
-            <p className="mb-1 font-semibold text-label">Desde el SMS del banco</p>
-            <code className="block overflow-x-auto whitespace-pre rounded-lg bg-fill-2 p-2.5 font-mono text-[11px] text-label-secondary">
-              {`POST ${origen}/api/quick-add
-Authorization: Bearer TU_TOKEN
-Content-Type: text/plain
-
-<el texto del mensaje>`}
-            </code>
-            <p className="mt-1">
-              La app lee el monto, el comercio y la categoría del propio mensaje. Con
-              una automatización de «Cuando reciba un mensaje de tu banco», el gasto
-              queda anotado sin tocar nada.
+              En Atajos: «Obtener contenido de URL», sin cambiar nada más. Sirve para
+              el pasaje o el almuerzo en la pantalla de inicio.
             </p>
           </div>
 
@@ -270,9 +294,8 @@ Content-Type: text/plain
           </div>
 
           <p className="text-label-tertiary">
-            Ojo con una cosa: el token en la URL queda escrito en el historial y en
-            los registros del servidor. Para algo sensible, mejor la forma con
-            cabecera <code className="font-mono">Authorization</code>.
+            El token va dentro de la dirección, así que puede quedar en registros del
+            servidor. Por eso solo registra movimientos y se revoca de un toque.
           </p>
         </div>
       )}
