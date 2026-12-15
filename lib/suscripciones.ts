@@ -209,6 +209,8 @@ export interface Servicio {
   short?: string
   /** Archivo en /public/services, sin extensión. Si falta, se pinta el monograma. */
   logo?: string
+  /** Otros nombres con los que alguien escribe el mismo servicio. */
+  alias?: string[]
   grupo: 'Video' | 'Música' | 'Nube y trabajo' | 'Juegos' | 'IA' | 'Telefonía' | 'Otros'
 }
 
@@ -220,7 +222,7 @@ export const SERVICIOS: Servicio[] = [
   { name: 'Prime Video', color: '#00A8E1', short: 'PV', logo: 'prime-video', grupo: 'Video' },
   { name: 'YouTube Premium', color: '#FF0000', short: 'YT', logo: 'youtube', grupo: 'Video' },
   { name: 'Crunchyroll', color: '#F47521', short: 'CR', logo: 'crunchyroll', grupo: 'Video' },
-  { name: 'Paramount+', color: '#0064FF', short: 'P+', logo: 'paramount', grupo: 'Video' },
+  { name: 'Paramount+', color: '#0064FF', short: 'P+', logo: 'paramount', alias: ['Paramount Plus', 'Paramount', 'Paramount +'], grupo: 'Video' },
   { name: 'Apple TV+', color: '#2A2A2E', short: 'TV', logo: 'apple', grupo: 'Video' },
   { name: 'Win Sports+', color: '#E30613', short: 'W+', grupo: 'Video' },
 
@@ -316,11 +318,15 @@ export const SERVICIOS: Servicio[] = [
   { name: 'Internet', color: '#BF5AF2', short: 'NET', grupo: 'Otros' },
 ]
 
-const normaliza = (s: string) => s.trim().toLowerCase()
+const normaliza = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
 
-/** El servicio del catálogo que coincide con ese nombre, si alguno coincide. */
-export const servicioPorNombre = (name: string) =>
-  SERVICIOS.find((s) => normaliza(s.name) === normaliza(name))
+/** El servicio del catálogo que coincide con ese nombre o con uno de sus alias. */
+export const servicioPorNombre = (name: string) => {
+  const buscado = normaliza(name)
+  return SERVICIOS.find(
+    (s) => normaliza(s.name) === buscado || s.alias?.some((a) => normaliza(a) === buscado),
+  )
+}
 
 /** Los servicios agrupados, conservando el orden en que están declarados. */
 export function serviciosPorGrupo() {
