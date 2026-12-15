@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, Minus } from 'lucide-react'
 import { InstitutionBadge } from './institution-badge'
 import { Desplegable } from './desplegable'
 import { formatMoney } from '@/lib/format'
@@ -35,7 +35,7 @@ function puedeGastar(a: Account): boolean {
  * bolsillo inexistente y el saldo se descuadraría en silencio.
  */
 export function AccountPicker({
-  accountId, pocketId, onChange, soloConSaldo = false,
+  accountId, pocketId, onChange, soloConSaldo = false, sinBolsillos = false, opcional,
 }: {
   accountId: string
   pocketId?: string
@@ -49,6 +49,16 @@ export function AccountPicker({
    * más falta hace registrarlo— así que lo decide quien llama.
    */
   soloConSaldo?: boolean
+  /**
+   * Solo cuentas, sin sus bolsillos: para lo que se apunta a una cuenta y no a
+   * un bolsillo, como el medio de pago de una suscripción.
+   */
+  sinBolsillos?: boolean
+  /**
+   * Si se pasa, el campo admite quedarse vacío: la lista abre con una fila con
+   * este texto que quita lo elegido.
+   */
+  opcional?: string
 }) {
   const { accounts } = useFinance()
   const [verTodas, setVerTodas] = useState(false)
@@ -86,13 +96,29 @@ export function AccountPicker({
               {cuenta.currency === 'USD' && <span className="text-[11px] text-label-tertiary">USD</span>}
             </>
           ) : (
-            <span className="text-[16px] text-label-tertiary">Elegir cuenta</span>
+            <span className="text-[16px] text-label-tertiary">{opcional ?? 'Elegir cuenta'}</span>
           )
         }
       >
+        {opcional && (
+          <button
+            type="button"
+            onClick={() => elegir('', undefined)}
+            className={cn(
+              'flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors',
+              !accountId ? 'bg-fill-3' : 'active:bg-fill-2',
+            )}
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] border border-dashed border-hairline text-label-tertiary">
+              <Minus size={14} />
+            </span>
+            <span className="min-w-0 flex-1 truncate text-[15px] text-label-secondary">{opcional}</span>
+            {!accountId && <Check size={16} className="shrink-0 text-accent-blue" />}
+          </button>
+        )}
         {visibles.map((acc) => {
           const activa = acc.id === accountId && !pocketId
-          const bolsillos = acc.pockets ?? []
+          const bolsillos = sinBolsillos ? [] : (acc.pockets ?? [])
           return (
             <div key={acc.id}>
               <button

@@ -49,6 +49,13 @@ export function SubscriptionCard({
 
   const importe = (v: number) => formatMoney(Math.round(v), sub.currency)
   const pildora = cancelada ? 'Sin cobros' : cuandoCobra(cobro)
+  /*
+   * «Cobra el 6 ene 2027» en un teléfono le dejaba al nombre tres letras:
+   * «N…», «P…». En la píldora ya se entiende que es el próximo cobro, así que
+   * en el móvil dice solo «6 ene», con el año a partir de `sm` y la frase
+   * entera en la rejilla de escritorio, donde la píldora va en su renglón.
+   */
+  const fecha = /^Cobra el (.+?)( \d{4})?$/.exec(pildora)
 
   return (
     <motion.article
@@ -108,7 +115,13 @@ export function SubscriptionCard({
             )}
             style={{ backgroundColor: 'rgba(255,255,255,0.94)', color: '#1C1C1E' }}
           >
-            {pildora}
+            {fecha ? (
+              <>
+                <span className="hidden lg:inline">Cobra el </span>
+                {fecha[1]}
+                {fecha[2] && <span className="hidden sm:inline">{fecha[2]}</span>}
+              </>
+            ) : pildora}
           </span>
         </span>
       </button>
