@@ -60,7 +60,8 @@ export function Desplegable({
                   <input
                     value={buscar ?? ''} onChange={(e) => onBuscar(e.target.value)}
                     placeholder={placeholderBuscar ?? 'Buscar'}
-                    className="w-full bg-transparent text-[15px] text-label placeholder:text-label-tertiary focus:outline-none"
+                    // 16 px y no 15: por debajo, iOS amplía la página entera al enfocar.
+                    className="w-full bg-transparent text-[16px] text-label placeholder:text-label-tertiary focus:outline-none"
                   />
                 </div>
               )}

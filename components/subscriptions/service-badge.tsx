@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 import type { Subscription } from '@/lib/types'
 
 const BOX = {
+  xs: { caja: 'h-6 w-6 rounded-[7px] text-[9px]', glifo: 'h-[15px] w-[15px]' },
   sm: { caja: 'h-9 w-9 rounded-[11px] text-[12px]', glifo: 'h-[22px] w-[22px]' },
   md: { caja: 'h-11 w-11 rounded-[13px] text-[14px]', glifo: 'h-[27px] w-[27px]' },
   lg: { caja: 'h-14 w-14 rounded-[17px] text-[18px]', glifo: 'h-[34px] w-[34px]' },

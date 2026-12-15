@@ -56,8 +56,21 @@ export default function SubscriptionsPage() {
   const [hoja, setHoja] = useState(false)
   const [editando, setEditando] = useState<Subscription | null>(null)
 
+  /*
+   * En orden alfabético, con las canceladas al fondo como historial.
+   *
+   * Antes iban por fecha de cobro, la más próxima arriba. Pero la baraja es
+   * donde se busca una suscripción por su nombre —para editarla, para ver
+   * cuánto cuesta—, y por fecha cada una cambiaba de sitio al pasar su cobro.
+   * Lo que viene sigue a la vista en el carril de «Lo que viene» y en la
+   * tarjeta de Gastos, que conservan el orden por fecha.
+   */
   const visibles = useMemo(
-    () => items.filter(FILTROS.find((f) => f.value === filtro)!.cumple),
+    () => items
+      .filter(FILTROS.find((f) => f.value === filtro)!.cumple)
+      .sort((a, b) =>
+        Number(Boolean(a.sub.cancelled)) - Number(Boolean(b.sub.cancelled))
+        || a.sub.name.localeCompare(b.sub.name, 'es', { sensitivity: 'base', numeric: true })),
     [items, filtro],
   )
   /** Los próximos cobros, para el carril del escritorio. */
@@ -227,9 +240,9 @@ export default function SubscriptionsPage() {
             <aside className="mt-4 space-y-4 lg:sticky lg:top-4 lg:mt-0">
               <SubscriptionsSummary resumen={resumen} />
 
-              {/* Solo en escritorio: en el móvil la baraja ya es el calendario
-                  —está ordenada por fecha— y repetirlo debajo sería la misma
-                  lista dos veces. */}
+              {/* Solo en escritorio: en el móvil lo que viene ya lo enseña la
+                  tarjeta de Gastos, y aquí al lado de la rejilla es donde el
+                  ojo lo busca en una pantalla grande. */}
               {proximos.length > 0 && (
                 <Card className="hidden p-4 lg:block">
                   <p className="mb-3 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-label-tertiary">

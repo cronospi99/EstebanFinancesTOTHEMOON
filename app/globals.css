@@ -167,6 +167,29 @@
   h2, .t-title   { letter-spacing: -0.021em; }
   h3             { letter-spacing: -0.014em; }
 
+  /* Los campos de fecha de iOS traen un ancho mínimo propio y no respetan el
+     `w-full`: en un teléfono estrecho se salían por la derecha de la hoja, y
+     además centraban la fecha cuando el resto de campos alinea a la izquierda.
+     Sin la apariencia nativa se portan como cualquier otro campo. */
+  input[type='date'],
+  input[type='time'],
+  input[type='datetime-local'],
+  input[type='month'] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+  }
+  input[type='date']::-webkit-date-and-time-value,
+  input[type='time']::-webkit-date-and-time-value,
+  input[type='datetime-local']::-webkit-date-and-time-value,
+  input[type='month']::-webkit-date-and-time-value {
+    text-align: left;
+    /* Vacío, iOS lo encoge a cero y el campo pierde su altura. */
+    min-height: 1.5em;
+  }
+
   ::-webkit-scrollbar { display: none; }
   * { scrollbar-width: none; }
 

@@ -1,15 +1,15 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { Ban, Minus, Plus, Smartphone, Trash2, Undo2 } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Ban, CalendarDays, Check, Minus, Plus, Search, Trash2, Undo2 } from 'lucide-react'
 import { Sheet } from '@/components/ui/sheet'
 import { MoneyInput } from '@/components/ui/money-input'
 import { Segmented } from '@/components/ui/segmented'
-import { ScrollStrip } from '@/components/ui/scroll-strip'
-import { InstitutionBadge } from '@/components/ui/institution-badge'
+import { AccountPicker } from '@/components/ui/account-picker'
+import { Desplegable, GrupoDesplegable, normalizar } from '@/components/ui/desplegable'
 import { ServiceBadge } from './service-badge'
 import {
-  CICLOS, OPERADORAS, SERVICIOS, colorDe, costeAnual, costeMensual, servicioPorNombre,
+  CICLOS, SERVICIOS, colorDe, costeAnual, costeMensual, servicioPorNombre,
 } from '@/lib/suscripciones'
 import { formatMoney, parseKeypad } from '@/lib/format'
 import { useFinance } from '@/lib/store'
@@ -22,25 +22,32 @@ export const COLORES_SUB = [
 ]
 
 /**
- * Los que más se repiten, para no tener que teclearlos.
+ * El catálogo de A a Z, agrupado por la inicial.
  *
- * Ordenados por probabilidad, no alfabéticamente: la tira se recorre de
- * izquierda a derecha y lo que casi nadie tiene estorba en la primera pantalla.
- * Los que no están se escriben a mano, que es para lo que está el campo.
+ * Antes iba en una tira horizontal con los más comunes primero, y se cortaba
+ * por la derecha sin decir cuántos quedaban. En una lista con buscador el
+ * orden por probabilidad deja de servir —se busca un nombre, no se recorre—, y
+ * el alfabético es el que el ojo sabe recorrer sin leerlo todo, como los
+ * contactos del teléfono. Las operadoras van en la misma lista: el recibo del
+ * celular es de Claro o de Movistar, y así se buscan.
  */
-const SUGERIDOS = ['Netflix', 'Spotify', 'YouTube Premium', 'iCloud+', 'Disney+', 'Max',
-  'Prime Video', 'ChatGPT Plus', 'Claude', 'Microsoft 365', 'Google One', 'Canva',
-  'Xbox Game Pass', 'PlayStation Plus', 'Crunchyroll', 'Rappi Pro', 'Gimnasio']
+const ORDENADOS = [...SERVICIOS].sort((a, b) =>
+  a.name.localeCompare(b.name, 'es', { sensitivity: 'base', numeric: true }))
 
-/**
- * La ficha del plan del celular, que no es un servicio sino una pregunta.
- *
- * El recibo del celular lo manda Claro o Movistar, no «Celular», y dentro de un
- * año lo que uno recuerda es de quién era la línea. Así que esta ficha no
- * rellena el nombre: abre el selector de operadoras y lo que se guarda es la
- * marca, con su logotipo y su color.
- */
-const CELULAR = 'Plan de celular'
+/** Palabras con las que se busca una categoría sin saber el nombre de la marca. */
+const SINONIMOS: Partial<Record<(typeof SERVICIOS)[number]['grupo'], string>> = {
+  'Telefonía': 'celular plan movil linea operador',
+  'Video': 'peliculas series streaming tv',
+  'Música': 'musica audio podcast audiolibros',
+  'Juegos': 'videojuegos consola gamer',
+  'IA': 'inteligencia artificial chat',
+  'Nube y trabajo': 'nube almacenamiento oficina trabajo',
+}
+
+const inicial = (nombre: string) => {
+  const c = normalizar(nombre).charAt(0).toUpperCase()
+  return /[A-Z]/.test(c) ? c : '#'
+}
 
 /**
  * Alta y edición de una suscripción.
@@ -75,8 +82,9 @@ export function SubscriptionSheet({
   const [color, setColor] = useState(COLORES_SUB[0])
   /** El color se sigue solo al elegir servicio hasta que alguien lo toca. */
   const [colorAMano, setColorAMano] = useState(false)
-  /** Si está abierto el selector de operadoras. */
-  const [eligiendoOperadora, setEligiendoOperadora] = useState(false)
+  /** Si está abierta la lista de servicios, y lo que se busca en ella. */
+  const [eligiendoServicio, setEligiendoServicio] = useState(false)
+  const [buscar, setBuscar] = useState('')
   const [confirmarBorrado, setConfirmarBorrado] = useState(false)
 
   // Se recargan al abrir: la hoja se reutiliza entre suscripciones y entre
@@ -95,20 +103,43 @@ export function SubscriptionSheet({
     setNote(sub?.note ?? '')
     setColor(sub?.color ?? COLORES_SUB[indice % COLORES_SUB.length])
     setColorAMano(Boolean(sub))
-    // Al editar una línea de celular, el selector viene abierto: es el campo
-    // que se vuelve a tocar, no el nombre.
-    setEligiendoOperadora(servicioPorNombre(sub?.name ?? '')?.grupo === 'Telefonía')
+    // Al crear, la lista viene abierta: es lo primero que se elige. Al editar
+    // viene cerrada, con el servicio a la vista, porque casi nunca se cambia.
+    setEligiendoServicio(!sub)
+    setBuscar('')
     setConfirmarBorrado(false)
   }, [open, sub, indice])
 
   /** Elegir del catálogo rellena el nombre y, si nadie lo tocó, el color. */
   const elegirServicio = (nombre: string) => {
     haptic(6)
-    setEligiendoOperadora(false)
+    setEligiendoServicio(false)
+    setBuscar('')
     setName(nombre)
     const conocido = servicioPorNombre(nombre)
     if (conocido && !colorAMano) setColor(conocido.color)
   }
+
+  const elegido = servicioPorNombre(name)
+
+  /** Lo que se busca: por nombre, por alias y por la categoría. */
+  const porLetra = useMemo(() => {
+    const q = normalizar(buscar)
+    const lista = q
+      ? ORDENADOS.filter((s) =>
+          [s.name, ...(s.alias ?? []), s.grupo, SINONIMOS[s.grupo] ?? '']
+            .some((t) => normalizar(t).includes(q)))
+      : ORDENADOS
+    const grupos = new Map<string, typeof ORDENADOS>()
+    for (const s of lista) {
+      const l = inicial(s.name)
+      grupos.set(l, [...(grupos.get(l) ?? []), s])
+    }
+    return [...grupos.entries()]
+  }, [buscar])
+
+  /** Lo escrito no coincide con ningún servicio: se ofrece usarlo tal cual. */
+  const propio = Boolean(buscar.trim()) && !servicioPorNombre(buscar)
 
   const monto = parseKeypad(amount)
   const listo = Boolean(name.trim()) && monto > 0
@@ -149,72 +180,88 @@ export function SubscriptionSheet({
         <label className="mb-2 block px-1 text-[12px] font-medium uppercase tracking-wider text-label-tertiary">
           Qué servicio
         </label>
-        <ScrollStrip className="mb-2">
-          {SUGERIDOS.map((nombre) => {
-            const elegido = name.trim().toLowerCase() === nombre.toLowerCase()
-            const servicio = SERVICIOS.find((s) => s.name === nombre)!
-            return (
-              <button
-                key={nombre}
-                onClick={() => elegirServicio(nombre)}
-                className={cn(
-                  'press flex shrink-0 items-center gap-2 rounded-xl border py-1.5 pl-1.5 pr-3 transition-colors',
-                  elegido ? 'border-transparent bg-fill-4' : 'border-hairline',
-                )}
-              >
-                <ServiceBadge sub={{ name: nombre, color: servicio.color }} size="sm" />
-                <span className="text-[13px] font-medium text-label">{nombre}</span>
-              </button>
-            )
-          })}
-
-          {/* La última ficha no es un servicio: abre la lista de operadoras. */}
-          <button
-            onClick={() => { haptic(6); setEligiendoOperadora((v) => !v) }}
-            aria-expanded={eligiendoOperadora}
-            className={cn(
-              'press flex shrink-0 items-center gap-2 rounded-xl border py-1.5 pl-1.5 pr-3 transition-colors',
-              eligiendoOperadora ? 'border-transparent bg-fill-4' : 'border-hairline',
-            )}
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#16161A] text-white ring-1 ring-white/10">
-              <Smartphone size={17} strokeWidth={2.2} />
-            </span>
-            <span className="text-[13px] font-medium text-label">{CELULAR}</span>
-          </button>
-        </ScrollStrip>
-
-        {eligiendoOperadora && (
-          <div className="mb-2 rounded-xl border border-hairline bg-fill-1 p-3">
-            <p className="mb-2 px-1 text-[12px] text-label-secondary">¿Con cuál operadora?</p>
-            <div className="flex flex-wrap gap-2">
-              {OPERADORAS.map((o) => (
-                <button
-                  key={o.name}
-                  onClick={() => {
-                    haptic(6)
-                    setName(o.name)
-                    if (!colorAMano) setColor(o.color)
-                  }}
-                  className={cn(
-                    'press flex items-center gap-2 rounded-xl border py-1.5 pl-1.5 pr-3 transition-colors',
-                    name === o.name ? 'border-transparent bg-fill-4' : 'border-hairline',
+        <div className="mb-4">
+          <Desplegable
+            abierto={eligiendoServicio}
+            onToggle={() => {
+              // Al abrir con un nombre escrito a mano, el buscador lo trae
+              // puesto: así se corrige sin volver a teclearlo entero.
+              if (!eligiendoServicio) setBuscar(name.trim() && !servicioPorNombre(name) ? name.trim() : '')
+              setEligiendoServicio((v) => !v)
+            }}
+            buscar={buscar}
+            onBuscar={setBuscar}
+            placeholderBuscar="Buscar o escribir uno"
+            cabecera={
+              name.trim() ? (
+                <>
+                  <ServiceBadge sub={{ name, color: colorDe({ name, color }) }} size="sm" />
+                  <span className="min-w-0 flex-1 truncate text-left text-[16px] font-medium text-label">
+                    {name.trim()}
+                  </span>
+                  {elegido && (
+                    <span className="shrink-0 text-[11px] text-label-tertiary">{elegido.grupo}</span>
                   )}
-                >
-                  <ServiceBadge sub={{ name: o.name, color: o.color }} size="sm" />
-                  <span className="text-[13px] font-medium text-label">{o.name}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+                </>
+              ) : (
+                <>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] border border-dashed border-hairline text-label-tertiary">
+                    <Search size={15} />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-left text-[16px] text-label-tertiary">
+                    Elegir servicio
+                  </span>
+                </>
+              )
+            }
+          >
+            {porLetra.map(([letra, lista]) => (
+              <GrupoDesplegable key={letra} titulo={letra}>
+                {lista.map((s) => {
+                  const activo = elegido?.name === s.name
+                  return (
+                    <button
+                      type="button"
+                      key={s.name}
+                      onClick={() => elegirServicio(s.name)}
+                      className={cn(
+                        'flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors',
+                        activo ? 'bg-fill-3' : 'active:bg-fill-2',
+                      )}
+                    >
+                      <ServiceBadge sub={s} size="sm" />
+                      <span className="min-w-0 flex-1 truncate text-[15px] text-label">{s.name}</span>
+                      <span className="shrink-0 text-[11px] text-label-tertiary">{s.grupo}</span>
+                      {activo && <Check size={16} className="shrink-0 text-accent-blue" />}
+                    </button>
+                  )
+                })}
+              </GrupoDesplegable>
+            ))}
 
-        <input
-          value={name} onChange={(e) => setName(e.target.value)}
-          placeholder="O escríbelo: el gimnasio, el parqueadero…" autoFocus={!sub}
-          className="mb-4 w-full rounded-xl border border-hairline bg-fill-2 px-4 py-3 text-[16px]
-                     text-label placeholder:text-label-tertiary focus:border-accent-blue/50 focus:outline-none"
-        />
+            {/* Lo que no está en el catálogo se usa tal cual, desde el mismo
+                buscador: el parqueadero o el gimnasio no van a estar nunca. Va al
+                final, debajo de lo que sí coincide. */}
+            {propio && (
+              <button
+                type="button"
+                onClick={() => elegirServicio(buscar.trim())}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors active:bg-fill-2"
+              >
+                <ServiceBadge sub={{ name: buscar.trim(), color: '' }} size="sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] text-label">Usar «{buscar.trim()}»</span>
+                  <span className="block text-[11px] text-label-tertiary">Se guarda con ese nombre</span>
+                </span>
+                <Plus size={16} className="shrink-0 text-accent-blue" />
+              </button>
+            )}
+
+            {!porLetra.length && !propio && (
+              <p className="px-2 py-6 text-center text-[13px] text-label-secondary">Escribe el nombre del servicio.</p>
+            )}
+          </Desplegable>
+        </div>
 
         {/* ---- Importe y moneda -------------------------------------------- */}
         <label className="mb-2 block px-1 text-[12px] font-medium uppercase tracking-wider text-label-tertiary">
@@ -271,31 +318,18 @@ export function SubscriptionSheet({
         <label className="mb-2 block px-1 text-[12px] font-medium uppercase tracking-wider text-label-tertiary">
           Próximo cobro
         </label>
-        <input
-          type="date" value={anchorAt} onChange={(e) => setAnchorAt(e.target.value)}
-          className="mb-4 w-full rounded-xl border border-hairline bg-fill-2 px-4 py-3 text-[15px]
-                     text-label focus:border-accent-blue/50 focus:outline-none"
-        />
+        <CampoFecha className="mb-4" value={anchorAt} onChange={setAnchorAt} />
 
         {/* ---- Medio de pago ------------------------------------------------ */}
         <label className="mb-2 block px-1 text-[12px] font-medium uppercase tracking-wider text-label-tertiary">
           Con qué se paga
         </label>
-        <ScrollStrip className="mb-2">
-          {accounts.map((a) => (
-            <button
-              key={a.id}
-              onClick={() => { haptic(6); setAccountId(accountId === a.id ? '' : a.id) }}
-              className={cn(
-                'press flex shrink-0 items-center gap-2 rounded-xl border py-2 pl-2 pr-3 transition-colors',
-                accountId === a.id ? 'border-transparent bg-fill-4' : 'border-hairline',
-              )}
-            >
-              <InstitutionBadge institution={a.institution} color={a.color} size="xs" />
-              <span className="text-[13px] font-medium text-label">{a.name}</span>
-            </button>
-          ))}
-        </ScrollStrip>
+        <AccountPicker
+          accountId={accountId}
+          onChange={(id) => setAccountId(id)}
+          sinBolsillos
+          opcional="Sin especificar"
+        />
         {/* Se dice antes de guardar: ver el cobro en otra moneda en la lista
             sin haberlo esperado parece un error. */}
         {cuenta && cuenta.currency !== currency ? (
@@ -319,11 +353,7 @@ export function SubscriptionSheet({
         />
         {esPrueba && (
           <>
-            <input
-              type="date" value={trialEndsAt} onChange={(e) => setTrialEndsAt(e.target.value)}
-              className="mb-1 mt-3 w-full rounded-xl border border-hairline bg-fill-2 px-4 py-3 text-[15px]
-                         text-label focus:border-accent-blue/50 focus:outline-none"
-            />
+            <CampoFecha className="mb-1 mt-3" value={trialEndsAt} onChange={setTrialEndsAt} />
           </>
         )}
 
@@ -452,6 +482,44 @@ export function SubscriptionSheet({
         )}
       </div>
     </Sheet>
+  )
+}
+
+/**
+ * El campo de fecha, con su icono y sin salirse de la hoja.
+ *
+ * El `<input type="date">` de iOS se pinta con un ancho mínimo propio que no
+ * respeta el `w-full`: en el teléfono la caja de «Próximo cobro» se salía por
+ * la derecha. La regla global de `globals.css` le quita ese ancho; la caja de
+ * fuera, con `overflow-hidden`, es la red por si alguna versión de iOS lo
+ * vuelve a intentar: lo que sobre se recorta dentro y el borde queda en su
+ * sitio.
+ */
+function CampoFecha({
+  value, onChange, className,
+}: { value: string; onChange: (v: string) => void; className?: string }) {
+  return (
+    <div
+      className={cn(
+        'relative flex items-center overflow-hidden rounded-xl border border-hairline bg-fill-2',
+        'focus-within:border-accent-blue/50',
+        className,
+      )}
+    >
+      <CalendarDays size={17} className="pointer-events-none absolute left-4 text-label-tertiary" />
+      <input
+        type="date" value={value} onChange={(e) => onChange(e.target.value)}
+        className={cn(
+          'w-full min-w-0 bg-transparent py-3 pl-11 pr-4 text-[16px] text-label focus:outline-none',
+          // El indicador del calendario de Chrome se estira invisible sobre
+          // toda la caja: un clic en cualquier parte abre el selector, y no
+          // queda un segundo icono de calendario al otro lado.
+          '[&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0',
+          '[&::-webkit-calendar-picker-indicator]:h-auto [&::-webkit-calendar-picker-indicator]:w-auto',
+          '[&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0',
+        )}
+      />
+    </div>
   )
 }
 
